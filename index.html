@@ -1,145 +1,97 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FC Fabric Lab — SAN Switch Simulator</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FC Fabric Academy</title>
 <style>
-:root{--bg:#080d13;--panel:#101923;--panel2:#152230;--line:#293b4c;--text:#d9e5ef;--muted:#8fa3b7;--cyan:#67d8ff;--green:#6ce6a7;--amber:#ffc66d;--red:#ff8585}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.55 Consolas,"Courier New",monospace}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:15px 20px;background:#0d151e;border-bottom:1px solid var(--line)}
-h1{font-size:17px;color:var(--cyan);margin:0}header small{color:var(--muted)}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;max-width:1500px;margin:16px auto;padding:0 16px}
-aside,.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.sidehead,.panelhead{padding:11px 13px;background:var(--panel2);border-bottom:1px solid var(--line);font-weight:bold}
-.sidebody{padding:12px}.switchbtn,.btn{font:inherit;border:1px solid #344b60;background:#172635;color:var(--text);border-radius:5px;padding:9px 10px;cursor:pointer}.switchbtn{display:block;width:100%;text-align:left;margin-bottom:7px}.switchbtn.active{border-color:var(--cyan);color:var(--cyan);background:#102b3b}.btn:hover,.switchbtn:hover{background:#22394b}.btn.primary{border-color:#247c9d;color:var(--cyan)}.btn.danger{color:var(--red)}.hint{font-size:11px;color:var(--muted);line-height:1.6}.maincol{min-width:0}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:12px}.metric b{display:block;font-size:19px;color:var(--cyan)}.metric span{color:var(--muted);font-size:11px}
-.term{background:#070b10;min-height:390px;height:48vh;max-height:680px;overflow:auto;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.line{margin-bottom:5px}.cmdline{color:var(--cyan)}.ok{color:var(--green)}.err{color:var(--red)}.warn{color:var(--amber)}.muted{color:var(--muted)}
-.inputrow{display:flex;align-items:center;gap:9px;padding:12px;background:#0c141d;border-top:1px solid var(--line)}.prompt{color:var(--green);white-space:nowrap}input{font:inherit;color:var(--text);background:transparent;border:0;outline:0;min-width:0;flex:1}
-.actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid var(--line)}.below{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.content{padding:12px}.quick{display:flex;flex-wrap:wrap;gap:7px}.quick .btn{font-size:11px;padding:7px 9px}.lab{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:9px}.lab b{color:var(--cyan)}.lab p{color:var(--muted);margin:5px 0 9px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pill{font-size:10px;padding:3px 7px;border:1px solid var(--line);border-radius:99px;color:var(--green)}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:1fr}aside .sidebody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.switchbtn{margin:0}.term{height:48vh}.prompt{font-size:11px}}
-</style>
-</head>
-<body>
-<header><div><h1>▣ FC FABRIC LAB / SAN SWITCH SIMULATOR</h1><small>Command-line training environment · simulated Fabric OS-style workflows</small></div><div class="pill">OFFLINE LAB · NO REAL SWITCH CONNECTION</div></header>
-<div class="layout">
-<aside><div class="sidehead">FABRIC TOPOLOGY</div><div class="sidebody" id="switchList"></div><div class="sidebody hint">Select a switch to change CLI context. The lab includes two simulated switches and a storage/host name server.</div></aside>
-<div class="maincol">
-<div class="metrics" id="metrics"></div>
-<section class="panel"><div class="panelhead topline"><span id="termTitle">SSH / CLI — sw-core-1</span><span class="hint" id="dirtyState">Config state: saved</span></div><div class="term" id="terminal" aria-live="polite"></div>
-<form class="inputrow" id="commandForm"><span class="prompt" id="prompt">sw-core-1:admin&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type help and press Enter"><button class="btn primary">RUN</button></form>
-<div class="actions"><button class="btn" onclick="runCommand('help')">Help</button><button class="btn" onclick="runCommand('switchshow')">Switch status</button><button class="btn" onclick="runCommand('fabricshow')">Fabric</button><button class="btn" onclick="runCommand('cfgshow')">Zoning</button><button class="btn" onclick="clearTerminal()">Clear terminal</button><button class="btn danger" onclick="resetLab()">Reset lab</button></div></section>
-<div class="below">
-<section class="panel"><div class="panelhead">QUICK COMMANDS</div><div class="content"><div class="quick" id="quick"></div><p class="hint">Click a command to run it in the selected switch context. Use ↑ / ↓ for command history.</p></div></section>
-<section class="panel"><div class="panelhead">GUIDED PRACTICE</div><div class="content">
-<div class="lab"><b>Lab 1 — Inspect fabric</b><p>Review switch state, ISL ports, name server, and port errors.</p><button class="btn" onclick="startLab(1)">Start lab</button></div>
-<div class="lab"><b>Lab 2 — Build host-to-storage zoning</b><p>Create aliases, a zone, a configuration, then save and enable it.</p><button class="btn" onclick="startLab(2)">Start lab</button></div>
-<div class="lab"><b>Lab 3 — Troubleshoot a link</b><p>Find a disabled port and bring it online in the simulation.</p><button class="btn" onclick="startLab(3)">Start lab</button></div>
-</div></section></div>
-<p class="hint">Training disclaimer: this is an educational simulator, not a complete or certified Brocade Fabric OS emulator. Command coverage, outputs, timing, zoning enforcement, and topology behavior are approximations. Never use it as a reference for changes on a production SAN.</p>
-</div></div>
+:root{--bg:#080d13;--p:#101923;--p2:#152230;--line:#293b4c;--t:#d9e5ef;--m:#8fa3b7;--c:#67d8ff;--g:#6ce6a7;--a:#ffc66d;--r:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:13px/1.55 Consolas,monospace}header{padding:14px 20px;background:#0d151e;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:18px;color:var(--c);margin:0}.muted,.hint{color:var(--m)}.layout{max-width:1500px;margin:16px auto;padding:0 14px;display:grid;grid-template-columns:270px 1fr;gap:14px}.panel,aside{background:var(--p);border:1px solid var(--line);border-radius:8px;overflow:hidden}.head{background:var(--p2);padding:10px 12px;border-bottom:1px solid var(--line);font-weight:bold}.body{padding:12px}.btn,.switchbtn{font:inherit;color:var(--t);background:#172635;border:1px solid #344b60;border-radius:5px;padding:8px 10px;cursor:pointer}.btn:hover,.switchbtn:hover{background:#22394b}.btn.primary{color:var(--c);border-color:#247c9d}.btn:disabled{opacity:.4;cursor:not-allowed}.switchbtn{display:block;width:100%;text-align:left;margin-bottom:6px}.switchbtn.active{border-color:var(--c);color:var(--c)}.mission{border:1px solid var(--line);border-radius:6px;padding:9px;margin-bottom:8px;cursor:pointer}.mission.active{border-color:var(--c);background:#102432}.mission.done{border-color:#276849}.mission b{display:block}.mission small{color:var(--m)}.badge{display:inline-block;border:1px solid #624e80;color:#c6a5ff;padding:3px 7px;border-radius:20px;font-size:10px;margin:2px}.progress{height:7px;background:#263443;border-radius:9px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--g);width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:11px}.stat{padding:10px;background:var(--p);border:1px solid var(--line);border-radius:7px}.stat b{display:block;color:var(--c);font-size:20px}.stat span{font-size:10px;color:var(--m)}.term{height:43vh;min-height:300px;overflow:auto;background:#070b10;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere}.line{margin-bottom:5px}.cmdline{color:var(--c)}.ok{color:var(--g)}.err{color:var(--r)}.warn{color:var(--a)}.inputrow{display:flex;gap:8px;padding:11px;background:#0c141d;border-top:1px solid var(--line);align-items:center}.prompt{color:var(--g);white-space:nowrap}input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--t);font:inherit}.actions,.quick{display:flex;gap:7px;flex-wrap:wrap;padding:9px}.quick{padding:0}.quick .btn{font-size:11px;padding:6px 8px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:11px}.objective{padding:7px 0;border-bottom:1px solid #243342}.objective.done{color:var(--g)}.hintbox{display:none;padding:9px;margin-top:8px;border:1px dashed #765e34;background:#211b11;color:#f2d39b;border-radius:5px;white-space:pre-line}.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.twocol{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>▣ FC FABRIC ACADEMY</h1><small class="muted">Gamified Fibre Channel / SAN command training</small></div><span class="badge">OFFLINE TRAINING SIM</span></header>
+<div class="layout"><aside>
+<div class="head">TRAINING PROFILE</div><div class="body"><div class="row"><b id="xp">0 XP</b><b id="level">Level 1</b></div><div class="progress"><i id="xpbar"></i></div><small id="nextxp" class="hint"></small><p><b>BADGES</b></p><div id="badges"></div></div>
+<div class="head">SWITCH CONTEXT</div><div class="body" id="switches"></div>
+<div class="head">MISSION BOARD</div><div class="body" id="missions"></div>
+<div class="body hint">Progress and XP persist in this browser. Resetting switches does not erase your rewards.</div></aside>
+<main><div class="stats" id="stats"></div>
+<section class="panel"><div class="head row"><span id="termTitle">CLI</span><span id="saveState" class="hint"></span></div><div class="term" id="terminal" aria-live="polite"></div>
+<form class="inputrow" id="form"><span class="prompt" id="prompt">sw-core-1:admin&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type help and press Enter"><button class="btn primary">RUN</button></form>
+<div class="actions"><button class="btn" onclick="run('help')">Help</button><button class="btn" onclick="run('switchshow')">Switch status</button><button class="btn" onclick="run('fabricshow')">Fabric</button><button class="btn" onclick="run('cfgshow')">Zoning</button><button class="btn" onclick="clearTerm()">Clear</button><button class="btn" onclick="resetSwitches()">Reset switches</button></div></section>
+<div class="twocol"><section class="panel"><div class="head">ACTIVE MISSION</div><div class="body"><div class="row"><b id="mtitle">Choose a mission</b><span class="badge" id="reward">—</span></div><p id="desc" class="hint">Select a mission from the board.</p><div id="objectives"></div><div class="row" style="margin-top:10px"><button class="btn" id="hintBtn" onclick="hint()" disabled>Show hint</button><button class="btn primary" id="claimBtn" onclick="claim()" disabled>Claim XP</button></div><div id="hintbox" class="hintbox"></div></div></section>
+<section class="panel"><div class="head">QUICK COMMANDS</div><div class="body"><div class="quick" id="quick"></div><p class="hint">Use ↑ / ↓ for command history. Click commands to run them.</p><button class="btn" onclick="resetProgress()">Reset XP & badges</button></div></section></div>
+<p class="hint">Educational simulation only—not a Brocade product or complete Fabric OS emulator. Outputs and syntax are simplified; no commands reach physical switches.</p></main></div>
 <script>
-const $=id=>document.getElementById(id);
-const clone=o=>JSON.parse(JSON.stringify(o));
-function makeSwitch(name,domain,ports){
- return {name,domain,role:domain===1?'Principal':'Subordinate',state:'Online',fabric:'TRAINING_FABRIC',ports,
- aliases:{},zones:{},configs:{},activeCfg:'',saved:true,uptime:'18 days, 4 hours',firmware:'v9.1.0 (simulated)'};
+const $=id=>document.getElementById(id), mk=(id,state='Online',type='F-Port',peer='')=>({id,state,type,peer,speed:state==='Online'?'32G':'N/A',crc:0,enc:0,link:0});
+function sw(name,d,ports){return{name,domain:d,role:d===1?'Principal':'Subordinate',ports,aliases:{},zones:{},configs:{},active:'',saved:true}}
+function initial(){let x=sw('sw-core-1',1,[mk(0),mk(1),mk(2,'Online','E-Port','sw-core-2:2'),mk(3),mk(4),mk(5,'No_Module','Unknown'),mk(6,'Disabled','Unknown'),mk(7,'No_Module','Unknown')]),y=sw('sw-core-2',2,[mk(0),mk(1),mk(2,'Disabled','Unknown','sw-core-1:2'),mk(3),mk(4,'No_Module','Unknown'),mk(5),mk(6,'No_Module','Unknown'),mk(7,'No_Module','Unknown')]);x.aliases={APP01:'10:00:00:00:00:00:00:11',DB01:'10:00:00:00:00:00:00:12',ARRAY_A_P0:'50:00:00:00:00:00:00:01'};x.zones={APP_DB_ZONE:['APP01','DB01']};x.configs={CORE_CFG:['APP_DB_ZONE']};x.active='CORE_CFG';y.aliases={WEB01:'10:00:00:00:00:00:00:21',ARRAY_B_P0:'50:00:00:00:00:00:00:02'};y.zones={WEB_ARRAY_ZONE:['WEB01','ARRAY_B_P0']};y.configs={EDGE_CFG:['WEB_ARRAY_ZONE']};y.active='EDGE_CFG';return{switches:{'sw-core-1':x,'sw-core-2':y},current:x.name,history:[]}}
+const defs=[
+{id:'recon',title:'01 · Fabric Recon',level:'BEGINNER',xp:100,desc:'You joined the SAN operations team. Map the fabric before making changes.',obj:['Run switchshow.','Run fabricshow and identify both switches.','Run islshow to inspect ISLs.','Run nsshow to inspect logged-in devices.'],h:['Start with switchshow.','fabricshow lists switch names and domain IDs.','islshow reports operational E-Ports.','nsshow shows the demo name-server inventory.'],check:()=>['switchshow','fabricshow','islshow','nsshow'].every(used)},
+{id:'zone',title:'02 · Build a Host Zone',level:'BEGINNER',xp:200,desc:'Provision a new application host to the storage array on sw-core-1 using single-initiator zoning.',obj:['Create alias APP02 for WWN 10:00:00:00:00:00:00:22.','Create alias ARRAY_A_P1 for WWN 50:00:00:00:00:00:00:03.','Create zone APP02_ARRAY_ZONE with both aliases.','Create config APP_PROD_CFG containing that zone.','Save using cfgsave.'],h:['alicreate "ALIAS", "WWN".','Aliases are created on the selected switch.','Use semicolon-separated alias names.','cfgcreate takes config name and zone list.','Finish with cfgsave.'],check:()=>{let s=L.switches['sw-core-1'];return s.aliases.APP02==='10:00:00:00:00:00:00:22'&&s.aliases.ARRAY_A_P1==='50:00:00:00:00:00:00:03'&&same(s.zones.APP02_ARRAY_ZONE,['APP02','ARRAY_A_P1'])&&same(s.configs.APP_PROD_CFG,['APP02_ARRAY_ZONE'])&&s.saved}},
+{id:'activate',title:'03 · Activate Configuration',level:'INTERMEDIATE',xp:150,desc:'Make the new production configuration effective and verify it.',obj:['Select sw-core-1.','Run cfgenable APP_PROD_CFG.','Run cfgshow and verify ACTIVE.'],h:['Choose sw-core-1 in the switch list.','Use cfgenable <config>.','cfgshow prints the active marker.'],check:()=>L.switches['sw-core-1'].active==='APP_PROD_CFG'&&used('cfgshow')},
+{id:'isl',title:'04 · Restore the ISL',level:'INTERMEDIATE',xp:250,desc:'The inter-switch link is down. Find the disabled endpoint and restore it.',obj:['Inspect fabric with fabricshow or islshow.','Select sw-core-2.','Inspect port 2 using portshow 2.','Enable port 2 using portenable 2.','Verify the ISL is online with islshow.'],h:['The affected peer is sw-core-2 port 2.','Select sw-core-2 in the left panel.','portshow 2 shows port state.','Use portenable 2, then islshow.'],check:()=>L.switches['sw-core-2'].ports[2].state==='Online'&&L.switches['sw-core-2'].ports[2].type==='E-Port'&&used('islshow')},
+{id:'audit',title:'05 · Change Control Audit',level:'ADVANCED',xp:300,desc:'Perform a final audit: inspect zoning, save it, review port counters and collect support data.',obj:['Run cfgshow on sw-core-1.','Ensure config is saved with cfgsave.','Run porterrshow.','Run supportshow.'],h:['Select sw-core-1.','cfgsave marks zoning database saved.','porterrshow displays error counters.','supportshow completes simulated collection.'],check:()=>L.switches['sw-core-1'].saved&&used('cfgshow')&&used('porterrshow')&&used('supportshow')}
+];
+let L=initial(),P={xp:0,done:[],badges:[]},active='recon',hints=false,commands=new Set();
+function persist(){try{localStorage.setItem('fcAcademyV2',JSON.stringify({L,P,commands:[...commands]}))}catch(e){}}
+try{let v=JSON.parse(localStorage.getItem('fcAcademyV2'));if(v?.L&&v?.P){L=v.L;P=v.P;commands=new Set(v.commands||[])}}catch(e){}
+function s(){return L.switches[L.current]}function used(c){return commands.has(c)}function same(a,b){return Array.isArray(a)&&a.length===b.length&&b.every(x=>a.includes(x))}
+function out(t='',cls=''){let d=document.createElement('div');d.className='line '+cls;d.textContent=t;$('terminal').appendChild(d);$('terminal').scrollTop=$('terminal').scrollHeight}
+function clearTerm(){$('terminal').textContent=''}
+function render(){
+ $('switches').innerHTML='';Object.values(L.switches).forEach(x=>{let b=document.createElement('button');b.className='switchbtn'+(L.current===x.name?' active':'');b.textContent=(L.current===x.name?'▸ ':'')+x.name+' / Domain '+x.domain;b.onclick=()=>{L.current=x.name;render();out('Context changed to '+x.name,'ok')};$('switches').appendChild(b)});
+ $('missions').innerHTML='';defs.forEach(m=>{let d=document.createElement('div');d.className='mission'+(active===m.id?' active':'')+(P.done.includes(m.id)?' done':'');d.innerHTML=`<b>${P.done.includes(m.id)?'✓ ':''}${m.title}</b><small>${m.level} · ${m.xp} XP</small>`;d.onclick=()=>{active=m.id;hints=false;render()};$('missions').appendChild(d)});
+ let online=s().ports.filter(p=>p.state==='Online').length,isl=Object.values(L.switches).reduce((n,x)=>n+x.ports.filter(p=>p.type==='E-Port'&&p.state==='Online').length,0)/2;
+ $('stats').innerHTML=`<div class="stat"><b>${P.xp}</b><span>TOTAL XP</span></div><div class="stat"><b>${P.done.length}/${defs.length}</b><span>MISSIONS CLEARED</span></div><div class="stat"><b>${online}/8</b><span>ONLINE PORTS · ${s().name}</span></div><div class="stat"><b>${isl}</b><span>ONLINE ISLs</span></div>`;
+ let lev=Math.floor(P.xp/250)+1,pr=P.xp%250;$('xp').textContent=P.xp+' XP';$('level').textContent='Level '+lev;$('xpbar').style.width=pr/250*100+'%';$('nextxp').textContent=(250-pr)+' XP to next level';$('badges').innerHTML=P.badges.length?P.badges.map(x=>`<span class="badge">${x}</span>`).join(''):'<span class="badge">No badges yet</span>';
+ $('prompt').textContent=s().name+':admin>';$('termTitle').textContent='CLI — '+s().name+' / domain '+s().domain;$('saveState').textContent=s().saved?'Configuration saved':'Unsaved zoning changes';
+ $('quick').innerHTML='';['help','switchshow','fabricshow','islshow','portshow 2','nsshow','alishow','zoneshow','cfgshow','porterrshow','errdump','uptime'].forEach(c=>{let b=document.createElement('button');b.className='btn';b.textContent=c;b.onclick=()=>run(c);$('quick').appendChild(b)});
+ let m=defs.find(x=>x.id===active);$('mtitle').textContent=m.title;$('desc').textContent=m.desc;$('reward').textContent=m.xp+' XP';let progress=missionProgress(m);$('objectives').innerHTML=m.obj.map((o,i)=>`<div class="objective ${progress[i]?'done':''}">${progress[i]?'✓':'○'} ${o}</div>`).join('');$('hintBtn').disabled=false;$('claimBtn').disabled=!m.check()||P.done.includes(m.id);$('claimBtn').textContent=P.done.includes(m.id)?'Reward claimed':m.check()?'Claim XP':'Complete objectives';$('hintbox').style.display=hints?'block':'none';$('hintbox').textContent=m.h.join('\n');
 }
-function mkPort(id,state,speed,type,peer=''){
- return {id,state,speed,type,peer,crc:0,enc:0,linkFail:0,tx:0,rx:0};
-}
-function fresh(){
- const a=makeSwitch('sw-core-1',1,[
- mkPort(0,'Online','32G','F-Port'),mkPort(1,'Online','32G','F-Port'),mkPort(2,'Online','32G','E-Port','sw-core-2:2'),mkPort(3,'Online','32G','F-Port'),mkPort(4,'Online','32G','F-Port'),mkPort(5,'No_Module','N/A','Unknown'),mkPort(6,'Disabled','N/A','Unknown'),mkPort(7,'No_Module','N/A','Unknown')]);
- const b=makeSwitch('sw-core-2',2,[
- mkPort(0,'Online','32G','F-Port'),mkPort(1,'Online','32G','F-Port'),mkPort(2,'Online','32G','E-Port','sw-core-1:2'),mkPort(3,'Online','32G','F-Port'),mkPort(4,'No_Module','N/A','Unknown'),mkPort(5,'Online','32G','F-Port'),mkPort(6,'No_Module','N/A','Unknown'),mkPort(7,'No_Module','N/A','Unknown')]);
- a.aliases={'APP01':'10:00:00:00:00:00:00:11','DB01':'10:00:00:00:00:00:00:12','ARRAY_A_P0':'50:00:00:00:00:00:00:01'};
- a.zones={'APP_DB_ZONE':['APP01','DB01']};a.configs={'CORE_CFG':['APP_DB_ZONE']};a.activeCfg='CORE_CFG';
- b.aliases={'WEB01':'10:00:00:00:00:00:00:21','ARRAY_B_P0':'50:00:00:00:00:00:00:02'};
- b.zones={'WEB_ARRAY_ZONE':['WEB01','ARRAY_B_P0']};b.configs={'EDGE_CFG':['WEB_ARRAY_ZONE']};b.activeCfg='EDGE_CFG';
- return {switches:{'sw-core-1':a,'sw-core-2':b},current:'sw-core-1',history:[],savedSnapshot:null,started:Date.now(),logs:[]};
-}
-let lab=fresh();
-function sw(){return lab.switches[lab.current]}
-function saveLocal(){try{localStorage.setItem('fcFabricLab',JSON.stringify(lab))}catch(e){}}
-function loadLocal(){try{const v=localStorage.getItem('fcFabricLab');if(v){const p=JSON.parse(v);if(p.switches&&p.current)lab=p}}catch(e){}}
-function out(text='',cls=''){const d=document.createElement('div');d.className='line '+cls;d.textContent=text;$('terminal').appendChild(d);$('terminal').scrollTop=$('terminal').scrollHeight}
-function clearTerminal(){$('terminal').textContent='';$('cmd').focus()}
-function updateUI(){
- $('switchList').innerHTML='';
- Object.values(lab.switches).forEach(s=>{const b=document.createElement('button');b.className='switchbtn'+(s.name===lab.current?' active':'');b.textContent=(s.name===lab.current?'▸ ':'')+s.name+'  /  D'+s.domain;b.onclick=()=>{lab.current=s.name;updateUI();out('Context changed to '+s.name,'ok')};$('switchList').appendChild(b)});
- const s=sw(),online=s.ports.filter(p=>p.state==='Online').length,isl=s.ports.filter(p=>p.type==='E-Port'&&p.state==='Online').length;
- $('metrics').innerHTML=`<div class="metric"><b>${Object.keys(lab.switches).length}</b><span>SWITCHES IN FABRIC</span></div><div class="metric"><b>${online}/${s.ports.length}</b><span>ONLINE PORTS · ${s.name}</span></div><div class="metric"><b>${isl}</b><span>ONLINE ISLs</span></div><div class="metric"><b>${Object.keys(s.zones).length}</b><span>DEFINED ZONES</span></div>`;
- $('prompt').textContent=s.name+':admin>'; $('termTitle').textContent='CLI — '+s.name+' / domain '+s.domain;
- $('dirtyState').textContent='Config state: '+(s.saved?'saved':'unsaved changes');
- $('quick').innerHTML='';
- ['help','switchshow','fabricshow','portshow 2','porterrshow','nsshow','alishow','zoneshow','cfgshow','errdump','uptime','version'].forEach(c=>{const b=document.createElement('button');b.className='btn';b.textContent=c;b.onclick=()=>runCommand(c);$('quick').appendChild(b)});
-}
-function tokenize(text){
- const arr=[];let cur='',quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){quoted=!quoted;continue}if(c===','&&!quoted){arr.push(cur.trim());cur='';continue}cur+=c}
- if(cur.trim()||text.endsWith(','))arr.push(cur.trim());
- return arr;
-}
-function splitMembers(s){return s.split(';').map(x=>x.trim()).filter(Boolean)}
-function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
-function markDirty(){sw().saved=false;saveLocal();updateUI()}
-function runCommand(raw){
- const line=raw.trim();if(!line)return;
- out(sw().name+':admin> '+line,'cmdline');lab.history.push(line);if(lab.history.length>200)lab.history.shift();histIndex=lab.history.length;
- const m=line.match(/^(\S+)(?:\s+(.*))?$/);const cmd=m[1].toLowerCase(),args=tokenize(m[2]||''),s=sw();
- const need=(n,usage)=>{if(args.length<n||args.slice(0,n).some(x=>!x)){out('Usage: '+usage,'err');return false}return true};
- const done=(msg,cls='ok')=>out(msg,cls);
- switch(cmd){
- case 'help':case '?':out(`SYSTEM
-  help, version, date, uptime, switchshow, fabricshow
-  portshow <port>, porterrshow, nsshow, nodefind <WWN>
-  islshow, trunkshow, errdump, supportshow, switchname <name>
-PORTS
-  portdisable <port>, portenable <port>, portcfgspeed <port>, <speed>
-ZONING (per-switch demo database)
-  alicreate <alias>, <WWN>       aliadd <alias>, <WWN>
-  aliremove <alias>, <WWN>       alishow [alias]  alidelete <alias>
-  zonecreate <zone>, <member;member>  zoneadd <zone>, <member;member>
-  zoneremove <zone>, <member>    zoneshow [zone]  zonedelete <zone>
-  cfgcreate <cfg>, <zone;zone>   cfgadd <cfg>, <zone;zone>
-  cfgremove <cfg>, <zone>        cfgshow  cfgsave  cfgenable <cfg>
-LAB
-  fabricshow displays the simulated two-switch fabric.
-  Commands mutate only this browser's local training state.
-  Use reset to restore the original lab.`);break;
- case 'version':done('Fabric OS: '+s.firmware+'\nSwitch: '+s.name+'\nOutput is illustrative; not a real FOS release.');break;
- case 'date':out(new Date().toString());break;
- case 'uptime':out('System up: '+s.uptime);break;
- case 'switchshow':
- out(`switchName: ${s.name}\nswitchType: 162.0 (illustrative)\nswitchState: ${s.state}\nswitchRole: ${s.role}\nswitchDomain: ${s.domain}\nswitchWwn: 10:00:00:05:1e:${String(s.domain).padStart(2,'0')}:00:00`);out('Index Port Address Media Speed State     Proto');
- s.ports.forEach(p=>out(`${String(p.id).padEnd(5)} ${String(p.id).padEnd(4)} ${(s.domain.toString(16).padStart(2,'0')+p.id.toString(2).padStart(6,'0')).slice(-8)}  FC    ${p.speed.padEnd(5)} ${p.state.padEnd(10)} ${p.type}`));break;
- case 'fabricshow':out('Fabric name: '+s.fabric+'\nFabric ID:  1\nSwitches in fabric:');Object.values(lab.switches).forEach(x=>out(`  ${x.name}  Domain ${x.domain}  ${x.role}  ${x.state}`));out('ISLs: '+Object.values(lab.switches).reduce((n,x)=>n+x.ports.filter(p=>p.type==='E-Port'&&p.state==='Online').length,0)/2);break;
- case 'portshow':{if(!need(1,'portshow <port>'))break;const p=s.ports[Number(args[0])];if(!p){out('Invalid port index','err');break}out(`portIndex: ${p.id}\nportState: ${p.state}\nportSpeed: ${p.speed}\nportType: ${p.type}\nportPeer: ${p.peer||'None'}\ncrc_err: ${p.crc}\nenc_out: ${p.enc}\nlink_fail: ${p.linkFail}\ntx_frames: ${p.tx}\nrx_frames: ${p.rx}`);break}
- case 'porterrshow':out('Port  enc_out  crc_err  disc_c3  link_fail  loss_sync');s.ports.forEach(p=>out(`${String(p.id).padEnd(5)} ${String(p.enc).padEnd(9)} ${String(p.crc).padEnd(9)} 0         ${String(p.linkFail).padEnd(10)} 0`));break;
- case 'islshow':{const isls=[];Object.values(lab.switches).forEach(x=>x.ports.filter(p=>p.type==='E-Port'&&p.state==='Online').forEach(p=>isls.push(`${x.name} port ${p.id} -> ${p.peer||'unknown peer'}`)));out(isls.join('\n')||'No online ISLs');break}
- case 'trunkshow':out('No trunk groups configured in this training topology.');break;
- case 'nsshow':out('Local Name Server (simulated; only logged-in devices shown)');Object.values(lab.switches).forEach(x=>Object.entries(x.aliases).forEach(([a,w])=>{const p=x.ports.find(p=>p.state==='Online'&&p.type==='F-Port');if(p)out(`${x.name}  ${a.padEnd(18)} ${w}  port ${p.id}`)}));break;
- case 'nodefind':{if(!need(1,'nodefind <WWN-or-alias>'))break;let found=0;Object.values(lab.switches).forEach(x=>Object.entries(x.aliases).filter(([a,w])=>a.toLowerCase().includes(args[0].toLowerCase())||w.toLowerCase().includes(args[0].toLowerCase())).forEach(([a,w])=>{out(`${x.name}: ${a} = ${w}`);found++}));if(!found)out('No matching node found','warn');break}
- case 'errdump':out(lab.logs.length?lab.logs.slice(-30).join('\n'):'No errors recorded in simulated error log.');break;
- case 'supportshow':out('Simulated support collection complete. No file was generated and no real switch was contacted.');break;
- case 'switchname':if(!need(1,'switchname <new-name>'))break;{const old=s.name,newName=args[0];if(lab.switches[newName]){out('Switch name already exists','err');break}delete lab.switches[old];s.name=newName;lab.switches[newName]=s;lab.current=newName;markDirty();done('Switch name updated to '+newName+' (simulated)')}break;
- case 'alicreate':if(!need(2,'alicreate <alias>, <WWN>'))break;if(has(s.aliases,args[0])){out('Alias already exists: '+args[0],'err');break}s.aliases[args[0]]=args[1];markDirty();done('Alias created: '+args[0]);break;
- case 'aliadd':case 'aliremove':if(!need(2,cmd+' <alias>, <WWN>'))break;if(!has(s.aliases,args[0])){out('Alias not found','err');break}{let members=s.aliases[args[0]].split(';');if(cmd==='aliadd'){if(!members.includes(args[1]))members.push(args[1])}else members=members.filter(x=>x!==args[1]);s.aliases[args[0]]=members.join(';');markDirty();done('Alias updated: '+args[0])}break;
- case 'alishow':{const es=Object.entries(s.aliases).filter(([k])=>!args[0]||k===args[0]);if(!es.length)out('No matching aliases','warn');else es.forEach(([k,v])=>out(`alias: ${k}\n  ${v}`));break}
- case 'alidelete':if(!need(1,'alidelete <alias>'))break;if(!has(s.aliases,args[0])){out('Alias not found','err');break}delete s.aliases[args[0]];markDirty();done('Alias deleted: '+args[0]);break;
- case 'zonecreate':if(!need(2,'zonecreate <zone>, <member;member>'))break;if(has(s.zones,args[0])){out('Zone already exists','err');break}{const mem=splitMembers(args[1]);if(!mem.length){out('Zone requires members','err');break}s.zones[args[0]]=mem;markDirty();done('Zone created: '+args[0]);out('Note: alias/WWN validation is partial in this educational simulator','warn')}break;
- case 'zoneadd':case 'zoneremove':if(!need(2,cmd+' <zone>, <member(s)>'))break;if(!has(s.zones,args[0])){out('Zone not found','err');break}{const mem=splitMembers(args[1]);if(cmd==='zoneadd')mem.forEach(x=>{if(!s.zones[args[0]].includes(x))s.zones[args[0]].push(x)});else s.zones[args[0]]=s.zones[args[0]].filter(x=>!mem.includes(x));markDirty();done('Zone updated: '+args[0])}break;
- case 'zoneshow':{const es=Object.entries(s.zones).filter(([k])=>!args[0]||k===args[0]);if(!es.length)out('No matching zones','warn');else es.forEach(([k,v])=>out(`zone: ${k}\n  ${v.join('; ')}`));break}
- case 'zonedelete':if(!need(1,'zonedelete <zone>'))break;if(!has(s.zones,args[0])){out('Zone not found','err');break}delete s.zones[args[0]];markDirty();done('Zone deleted: '+args[0]);break;
- case 'cfgcreate':if(!need(2,'cfgcreate <cfg>, <zone;zone>'))break;if(has(s.configs,args[0])){out('Configuration already exists','err');break}s.configs[args[0]]=splitMembers(args[1]);markDirty();done('Configuration created: '+args[0]);break;
- case 'cfgadd':case 'cfgremove':if(!need(2,cmd+' <cfg>, <zone(s)>'))break;if(!has(s.configs,args[0])){out('Configuration not found','err');break}{const zs=splitMembers(args[1]);if(cmd==='cfgadd')zs.forEach(z=>{if(!s.configs[args[0]].includes(z))s.configs[args[0]].push(z)});else s.configs[args[0]]=s.configs[args[0]].filter(z=>!zs.includes(z));markDirty();done('Configuration updated: '+args[0])}break;
- case 'cfgshow':out('Defined configuration:');Object.entries(s.configs).forEach(([k,v])=>{out(`  cfg: ${k}${k===s.activeCfg?' (ACTIVE)':''}`);v.forEach(z=>out('    zone: '+z))});out('\nDefined zones:');Object.entries(s.zones).forEach(([k,v])=>out(`  zone: ${k} (${v.join('; ')})`));out('\nDefined aliases:');Object.entries(s.aliases).forEach(([k,v])=>out(`  alias: ${k} (${v})`));out('\nEffective config: '+(s.activeCfg||'none')+' · '+(s.saved?'saved':'unsaved changes'));break;
- case 'cfgsave':s.saved=true;saveLocal();updateUI();done('Defined zoning database saved to simulated flash.');out('No real switch was changed.');break;
- case 'cfgenable':if(!need(1,'cfgenable <cfg>'))break;if(!has(s.configs,args[0])){out('Configuration not found','err');break}{const missing=s.configs[args[0]].filter(z=>!has(s.zones,z));if(missing.length){out('Cannot enable; missing zone(s): '+missing.join(', '),'err');break}s.activeCfg=args[0];markDirty();done('Effective configuration changed to '+args[0]+' (simulated).');out('Activation does not affect real fabric traffic.','warn')}break;
- case 'portdisable':case 'portenable':if(!need(1,cmd+' <port>'))break;{const p=s.ports[Number(args[0])];if(!p){out('Invalid port index','err');break}if(cmd==='portdisable'){p.state='Disabled';p.type='Unknown';p.speed='N/A';p.linkFail++}else{p.state='Online';p.type=p.peer?'E-Port':'F-Port';p.speed='32G'}markDirty();done(`Port ${p.id}: ${p.state} (simulated)`)}break;
- case 'portcfgspeed':if(!need(2,'portcfgspeed <port>, <speed>'))break;{const p=s.ports[Number(args[0])];if(!p){out('Invalid port index','err');break}if(!['auto','4','8','16','32','64'].includes(args[1].toLowerCase())){out('Supported demo speeds: auto, 4, 8, 16, 32, 64','err');break}p.speed=args[1].toLowerCase()==='auto'?'Auto':args[1]+'G';markDirty();done('Port speed updated (simulated).')}break;
- case 'reset':resetLab();break;
- default:out('Unknown command: '+cmd,'err');out('Type help for supported commands.','muted')
+function missionProgress(m){let a=L.switches['sw-core-1'],b=L.switches['sw-core-2'];if(m.id==='recon')return['switchshow','fabricshow','islshow','nsshow'].map(used);if(m.id==='zone')return[!!a.aliases.APP02,!!a.aliases.ARRAY_A_P1,!!a.zones.APP02_ARRAY_ZONE,!!a.configs.APP_PROD_CFG,a.saved];if(m.id==='activate')return[L.current==='sw-core-1'||a.active==='APP_PROD_CFG',a.active==='APP_PROD_CFG',used('cfgshow')];if(m.id==='isl')return[used('fabricshow')||used('islshow'),L.current==='sw-core-2'||b.ports[2].state==='Online',used('portshow'),b.ports[2].state==='Online',b.ports[2].state==='Online'&&used('islshow')];return[used('cfgshow'),a.saved,used('porterrshow'),used('supportshow')]}
+function hint(){hints=!hints;render()}
+function claim(){let m=defs.find(x=>x.id===active);if(!m.check()||P.done.includes(m.id))return;P.done.push(m.id);P.xp+=m.xp;P.badges.push(['Fabric Scout','Zoning Apprentice','Configuration Captain','ISL Responder','Change-Control Pro'][defs.indexOf(m)]);out('MISSION COMPLETE: '+m.title+' — +'+m.xp+' XP','ok');persist();render()}
+function argsOf(t){let a=[],v='',q=false;for(let c of t){if(c==='"'){q=!q;continue}if(c===','&&!q){a.push(v.trim());v='';continue}v+=c}if(v.trim()||t.endsWith(','))a.push(v.trim());return a}
+function dirty(){s().saved=false;persist();render()}
+function run(raw){
+ let line=raw.trim();if(!line)return;out(s().name+':admin> '+line,'cmdline');L.history.push(line);hist=L.history.length;let mt=line.match(/^(\S+)(?:\s+(.*))?$/),c=mt[1].toLowerCase(),a=argsOf(mt[2]||''),x=s();commands.add(c);
+ const need=(n,u)=>{if(a.length<n||a.slice(0,n).some(v=>!v)){out('Usage: '+u,'err');return false}return true},ok=t=>out(t,'ok'),err=t=>out(t,'err');
+ switch(c){
+ case 'help':case '?':out(`SYSTEM: help, version, date, uptime, switchshow, fabricshow
+FABRIC: islshow, trunkshow, nsshow, nodefind <WWN-or-alias>
+PORTS: portshow <port>, porterrshow, portdisable <port>, portenable <port>, portcfgspeed <port>, <speed>
+ALIASES: alicreate <alias>, <WWN>, aliadd <alias>, <WWN>, alishow [alias], alidelete <alias>
+ZONES: zonecreate <zone>, <member;member>, zoneadd <zone>, <members>, zoneshow [zone], zonedelete <zone>
+CONFIG: cfgcreate <cfg>, <zone;zone>, cfgadd <cfg>, <zones>, cfgshow, cfgsave, cfgenable <cfg>`);break;
+ case 'version':ok('Fabric OS v9.1.0 (simulated)');break;case 'date':out(new Date().toString());break;case 'uptime':out('System up: 18 days, 4 hours (simulated)');break;
+ case 'switchshow':out(`switchName: ${x.name}\nswitchState: Online\nswitchRole: ${x.role}\nswitchDomain: ${x.domain}\nIndex Port Media Speed State      Proto`);x.ports.forEach(p=>out(`${p.id}     ${p.id}    FC    ${p.speed.padEnd(5)} ${p.state.padEnd(10)} ${p.type}`));break;
+ case 'fabricshow':out('Fabric name: TRAINING_FABRIC\nFabric members:');Object.values(L.switches).forEach(z=>out(` ${z.name} Domain ${z.domain} ${z.role} Online`));break;
+ case 'islshow':{let n=0;Object.values(L.switches).forEach(z=>z.ports.filter(p=>p.peer).forEach(p=>{out(`${z.name} port ${p.id}: ${p.state} ${p.type} ${p.peer}`);if(p.state==='Online'&&p.type==='E-Port')n++}));if(!n)out('No operational ISLs','warn');break}
+ case 'trunkshow':out('No trunk groups configured.');break;
+ case 'portshow':if(!need(1,'portshow <port>'))break;{let p=x.ports[+a[0]];if(!p){err('Invalid port');break}out(`portIndex: ${p.id}\nportState: ${p.state}\nportType: ${p.type}\nportSpeed: ${p.speed}\nportPeer: ${p.peer||'None'}\ncrc_err: ${p.crc}\nenc_out: ${p.enc}\nlink_fail: ${p.link}`)}break;
+ case 'porterrshow':out('Port enc_out crc_err disc_c3 link_fail');x.ports.forEach(p=>out(`${p.id}   ${p.enc}      ${p.crc}      0       ${p.link}`));break;
+ case 'nsshow':out('Name Server (simplified alias inventory)');Object.values(L.switches).forEach(z=>Object.entries(z.aliases).forEach(([k,v])=>out(`${z.name} ${k} ${v}`)));break;
+ case 'nodefind':if(!need(1,'nodefind <WWN-or-alias>'))break;{let n=0;Object.values(L.switches).forEach(z=>Object.entries(z.aliases).filter(([k,v])=>(k+v).toLowerCase().includes(a[0].toLowerCase())).forEach(([k,v])=>{out(`${z.name}: ${k} ${v}`);n++}));if(!n)out('No match','warn')}break;
+ case 'errdump':out('No errors in simulated error log.');break;case 'supportshow':ok('Simulated support collection complete.');break;
+ case 'alicreate':if(!need(2,'alicreate <alias>, <WWN>'))break;if(x.aliases[a[0]]){err('Alias exists');break}x.aliases[a[0]]=a[1];dirty();ok('Alias created: '+a[0]);break;
+ case 'aliadd':if(!need(2,'aliadd <alias>, <WWN>'))break;if(!x.aliases[a[0]]){err('Alias not found');break}{let z=x.aliases[a[0]].split(';');if(!z.includes(a[1]))z.push(a[1]);x.aliases[a[0]]=z.join(';');dirty();ok('Alias updated')}break;
+ case 'alishow':{let es=Object.entries(x.aliases).filter(([k])=>!a[0]||k===a[0]);if(!es.length)out('No aliases found','warn');es.forEach(([k,v])=>out(`alias: ${k}\n ${v}`));break}
+ case 'alidelete':if(!need(1,'alidelete <alias>'))break;if(!x.aliases[a[0]]){err('Alias not found');break}delete x.aliases[a[0]];dirty();ok('Alias deleted');break;
+ case 'zonecreate':if(!need(2,'zonecreate <zone>, <member;member>'))break;if(x.zones[a[0]]){err('Zone exists');break}x.zones[a[0]]=a[1].split(';').map(z=>z.trim()).filter(Boolean);dirty();ok('Zone created');break;
+ case 'zoneadd':if(!need(2,'zoneadd <zone>, <members>'))break;if(!x.zones[a[0]]){err('Zone not found');break}a[1].split(';').forEach(z=>{z=z.trim();if(z&&!x.zones[a[0]].includes(z))x.zones[a[0]].push(z)});dirty();ok('Zone updated');break;
+ case 'zoneshow':{let es=Object.entries(x.zones).filter(([k])=>!a[0]||k===a[0]);if(!es.length)out('No zones found','warn');es.forEach(([k,v])=>out(`zone: ${k}\n ${v.join('; ')}`));break}
+ case 'zonedelete':if(!need(1,'zonedelete <zone>'))break;if(!x.zones[a[0]]){err('Zone not found');break}delete x.zones[a[0]];dirty();ok('Zone deleted');break;
+ case 'cfgcreate':if(!need(2,'cfgcreate <cfg>, <zone;zone>'))break;if(x.configs[a[0]]){err('Config exists');break}x.configs[a[0]]=a[1].split(';').map(z=>z.trim()).filter(Boolean);dirty();ok('Configuration created');break;
+ case 'cfgadd':if(!need(2,'cfgadd <cfg>, <zones>'))break;if(!x.configs[a[0]]){err('Config not found');break}a[1].split(';').forEach(z=>{z=z.trim();if(z&&!x.configs[a[0]].includes(z))x.configs[a[0]].push(z)});dirty();ok('Configuration updated');break;
+ case 'cfgshow':out('Defined configuration:');Object.entries(x.configs).forEach(([k,v])=>{out(` cfg: ${k}${k===x.active?' (ACTIVE)':''}`);v.forEach(z=>out('  zone: '+z))});out('Defined zones:');Object.entries(x.zones).forEach(([k,v])=>out(` zone: ${k} (${v.join('; ')})`));out('Defined aliases:');Object.entries(x.aliases).forEach(([k,v])=>out(` alias: ${k} (${v})`));break;
+ case 'cfgsave':x.saved=true;ok('Zoning database saved to simulated flash.');break;
+ case 'cfgenable':if(!need(1,'cfgenable <cfg>'))break;if(!x.configs[a[0]]){err('Config not found');break}{let missing=x.configs[a[0]].filter(z=>!x.zones[z]);if(missing.length){err('Missing zones: '+missing.join(', '));break}x.active=a[0];dirty();ok('Effective configuration changed to '+a[0]+' (simulated)')}break;
+ case 'portdisable':case 'portenable':if(!need(1,c+' <port>'))break;{let p=x.ports[+a[0]];if(!p){err('Invalid port');break}if(c==='portdisable'){p.state='Disabled';p.type='Unknown';p.speed='N/A';p.link++}else{p.state='Online';p.type=p.peer?'E-Port':'F-Port';p.speed='32G'}ok(`Port ${p.id}: ${p.state}`)}break;
+ case 'portcfgspeed':if(!need(2,'portcfgspeed <port>, <speed>'))break;{let p=x.ports[+a[0]];if(!p){err('Invalid port');break}if(!['auto','8','16','32','64'].includes(a[1].toLowerCase())){err('Use auto, 8, 16, 32 or 64');break}p.speed=a[1]==='auto'?'Auto':a[1]+'G';dirty();ok('Port speed updated')}break;
+ default:err('Unknown command: '+c);out('Type help for supported commands.','muted')
  }
- saveLocal();updateUI();$('cmd').focus();
+ persist();render();$('cmd').focus();
 }
-let histIndex=0;
-$('commandForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cmd').value;$('cmd').value='';runCommand(v)});
-$('cmd').addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();histIndex=Math.max(0,histIndex-1);$('cmd').value=lab.history[histIndex]||''}if(e.key===
+let hist=0;$('form').addEventListener('submit',e=>{e.preventDefault();let v=$('cmd').value;$('cmd').value='';run(v)});$('cmd').addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();hist=Math.max(0,hist-1);$('cmd').value=L.history[hist]||''}if(e.key==='ArrowDown'){e.preventDefault();hist=Math.min(L.history.length,hist+1);$('cmd').value=L.history[hist]||''}});
+function resetSwitches(){if(!confirm('Reset switch configuration and topology? XP and badges stay.'))return;L=initial();commands.clear();persist();$('terminal').textContent='';render();out('Switch lab reset. Profile rewards retained.','ok')}
+function resetProgress(){if(!confirm('Reset XP, badges and mission completions?'))return;P={xp:0,done:[],badges:[]};persist();render()}
+render();out('Welcome to FC Fabric Academy.','ok');out('Choose a mission on the left, then solve its objectives in the CLI.');out('Type help to see supported commands.','muted');
+</script></body></html>
