@@ -399,6 +399,38 @@
       color: var(--gold-soft);
     }
 
+    /* Segmented Toggle for Hint vs Link */
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid var(--glass-border);
+      padding: 5px;
+      border-radius: 13px;
+      margin: 14px 0;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(239, 68, 68, 0.22));
+      color: var(--gold-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
     .reveal-panel {
       background: rgba(7, 11, 20, 0.78);
       border: 1.5px dashed rgba(245, 158, 11, 0.6);
@@ -503,7 +535,7 @@
           </div>
 
           <div>
-            <label for="budget-input">Gift Budget (₹)</label>
+            <label for="budget-input">Gift Budget (&#8377;)</label>
             <div class="input-row">
               <input type="number" id="budget-input" value="500" min="50" step="50" />
               <button class="btn btn-secondary" id="save-budget-btn" type="button">Update</button>
@@ -558,7 +590,7 @@
       <section class="card">
         <div class="card-title">
           <span>🎁 2. Share Private Links (<span id="member-count">14</span> Teammates)</span>
-          <span style="font-size: 0.8rem; color: var(--muted);">Teammates add their gift hint &amp; product link before unwrapping</span>
+          <span style="font-size: 0.8rem; color: var(--muted);">Teammates choose either a vague hint or a product link before unwrapping</span>
         </div>
         <div id="roster-grid" class="roster-grid"></div>
       </section>
@@ -568,15 +600,13 @@
     <main id="guest-view" class="hidden">
       <div class="envelope-wrap">
         <div class="envelope-box">
-          <div id="preview-banner" class="hidden" style="margin-bottom: 14px;">
-            <span class="pill local">👁️ Organizer Preview Mode</span>
-            <div style="margin-top: 8px;">
-              <button class="btn btn-sm btn-secondary" id="exit-preview-btn" type="button">← Back to Organizer Dashboard</button>
-            </div>
+          <div id="preview-banner" class="hidden" style="margin-bottom: 12px;">
+            <span class="pill local">👁️ Preview Mode</span>
+            <button class="btn btn-sm btn-secondary" id="exit-preview-btn" type="button" style="margin-left: 6px;">← Dashboard</button>
           </div>
 
           <div class="step-indicator">
-            <span id="step-1-pill" class="step-chip active">1. Your Gift Hint &amp; Link</span>
+            <span id="step-1-pill" class="step-chip active">1. Your Preference</span>
             <span style="color: var(--muted);">→</span>
             <span id="step-2-pill" class="step-chip">2. Unwrap Match</span>
           </div>
@@ -584,75 +614,72 @@
           <div class="gift-icon">🎁</div>
           <h2 id="guest-greeting" style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.75rem; font-weight: 800;">Hey!</h2>
 
-          <!-- STEP 1: ENTER GIFT HINT & PRODUCT LINK FIRST -->
-          <div id="guest-step-1" style="margin-top: 14px; text-align: left;">
-            <p style="color: #cbd5e1; font-size: 0.92rem; text-align: center; margin-bottom: 16px;">
-              Before unlocking who you're gifting, drop a quick gift hint or paste a direct shopping link (Amazon, Flipkart, etc.) so your Secret Santa knows what to buy!
+          <!-- STEP 1: MUTUALLY EXCLUSIVE TOGGLE (VAGUE HINT OR PRODUCT LINK) -->
+          <div id="guest-step-1" style="margin-top: 10px; text-align: left;">
+            <p style="color: var(--muted); font-size: 0.88rem; text-align: center;">
+              Share a gift idea first &bull; Budget <strong style="color: var(--gold-soft);">&#8377;<span id="step1-budget">500</span></strong>
             </p>
 
-            <label for="my-wishlist-input" style="color: var(--gold-soft);">
-              ✍️ Step 1A: What would you love to receive? (Budget: ₹<span id="step1-budget">500</span>)
-            </label>
-            <textarea id="my-wishlist-input" rows="2" placeholder="e.g., Ceramic coffee mug, desk plant, dark chocolates, or surprise me!"></textarea>
-
-            <div class="chip-row">
-              <button type="button" class="hint-chip" data-hint="Ceramic coffee mug ☕">+ Coffee Mug</button>
-              <button type="button" class="hint-chip" data-hint="Assorted dark chocolates 🍫">+ Chocolates</button>
-              <button type="button" class="hint-chip" data-hint="Mini desk plant 🌱">+ Desk Plant</button>
-              <button type="button" class="hint-chip" data-hint="Tech/desk accessory 🎧">+ Desk Gadget</button>
-              <button type="button" class="hint-chip" data-hint="Anything thoughtful — surprise me! 🎁">+ Surprise Me</button>
+            <div class="mode-toggle" role="tablist" aria-label="Gift preference mode">
+              <button type="button" class="mode-tab active" id="tab-mode-hint" role="tab" aria-selected="true">💡 Vague Hint</button>
+              <button type="button" class="mode-tab" id="tab-mode-link" role="tab" aria-selected="false">🔗 Product Link</button>
             </div>
 
-            <label for="my-gift-link-input" style="color: #7dd3fc; margin-top: 6px;">
-              🔗 Step 1B: Direct Product Link (Optional — Amazon, Flipkart, Myntra, etc.)
-            </label>
-            <input type="url" id="my-gift-link-input" placeholder="https://www.amazon.in/dp/..." />
-
-            <div style="margin-top: 16px;">
-              <button class="btn btn-green" id="save-and-continue-btn" type="button" style="width: 100%; padding: 13px 18px; font-size: 0.96rem;">
-                💾 Save Hint &amp; Unlock My Secret Santa →
-              </button>
+            <!-- Panel A: Vague Hint -->
+            <div id="panel-mode-hint">
+              <textarea id="my-wishlist-input" rows="2" placeholder="e.g., Coffee mug, chocolates, desk plant, or surprise me!"></textarea>
+              <div class="chip-row">
+                <button type="button" class="hint-chip" data-hint="Coffee mug ☕">+ Coffee Mug</button>
+                <button type="button" class="hint-chip" data-hint="Dark chocolates 🍫">+ Chocolates</button>
+                <button type="button" class="hint-chip" data-hint="Desk plant 🌱">+ Desk Plant</button>
+                <button type="button" class="hint-chip" data-hint="Surprise me! 🎁">+ Surprise Me</button>
+              </div>
             </div>
+
+            <!-- Panel B: Product Link -->
+            <div id="panel-mode-link" class="hidden" style="margin-bottom: 12px;">
+              <input type="url" id="my-gift-link-input" placeholder="Paste Amazon, Flipkart, or Myntra link..." />
+            </div>
+
+            <button class="btn btn-green" id="save-and-continue-btn" type="button" style="width: 100%; padding: 13px 18px; font-size: 0.95rem;">
+              Save &amp; Continue →
+            </button>
           </div>
 
           <!-- STEP 2: UNWRAP & REVEAL MATCH -->
-          <div id="guest-step-2" class="hidden" style="margin-top: 14px;">
-            <p style="color: #34d399; font-size: 0.86rem; font-weight: 600; margin-bottom: 12px;">
-              ✓ Your gift preference is saved for your Secret Santa!
-            </p>
-
-            <div id="sealed-box" style="margin: 18px 0;">
-              <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
-                Make sure no colleague is peeking over your shoulder before tapping below:
+          <div id="guest-step-2" class="hidden" style="margin-top: 12px;">
+            <div id="sealed-box" style="margin: 16px 0;">
+              <p style="color: var(--muted); font-size: 0.86rem; margin-bottom: 14px;">
+                Make sure nobody is peeking!
               </p>
-              <button class="btn btn-primary" id="unwrap-btn" type="button" style="font-size: 1.02rem; padding: 14px 26px;">
-                ✨ Tap to Unwrap My Secret Santa Match
+              <button class="btn btn-primary" id="unwrap-btn" type="button" style="font-size: 1rem; padding: 14px 26px;">
+                ✨ Tap to Unwrap Match
               </button>
             </div>
 
             <div id="revealed-box" class="reveal-panel hidden">
-              <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">
-                You are the Secret Santa for
+              <div style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">
+                Your Secret Santa Match
               </div>
               <div class="target-name" id="target-name-display">---</div>
-              <div class="pill" style="margin-top: 4px;">💰 Suggested Budget: ₹<span id="guest-budget">500</span></div>
+              <div class="pill" style="margin-top: 2px;">Budget: &#8377;<span id="guest-budget">500</span></div>
 
               <div class="wishlist-box">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
-                  <strong style="font-size: 0.82rem; color: var(--gold-soft);">📝 <span id="target-first-name">Their</span> Gift Hint:</strong>
-                  <button class="btn btn-sm btn-secondary" id="guest-refresh-wish-btn" type="button" style="padding: 4px 9px; font-size: 0.74rem;">🔄 Refresh</button>
+                  <strong style="font-size: 0.8rem; color: var(--gold-soft);"><span id="target-first-name">Their</span> Preference</strong>
+                  <button class="btn btn-sm btn-secondary" id="guest-refresh-wish-btn" type="button" style="padding: 3px 8px; font-size: 0.72rem;">🔄 Refresh</button>
                 </div>
-                <p id="target-wishlist-display" style="color: var(--text);">No gift hint added yet — tap Refresh later to check!</p>
+                <p id="target-wishlist-display" style="color: var(--text); font-size: 0.9rem;">Waiting for their hint...</p>
                 <div id="target-buy-link-wrap" class="hidden">
                   <a id="target-buy-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-buy">
-                    🛒 Open Gift Link to Buy
+                    🛒 Buy Gift Link
                   </a>
                 </div>
               </div>
 
               <div style="display:flex; justify-content:center; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                <button class="btn btn-sm btn-secondary" id="hide-match-btn" type="button">🙈 Hide Match</button>
-                <button class="btn btn-sm btn-secondary" id="edit-my-hint-btn" type="button">✏️ Edit My Hint / Link</button>
+                <button class="btn btn-sm btn-secondary" id="hide-match-btn" type="button">🙈 Hide</button>
+                <button class="btn btn-sm btn-secondary" id="edit-my-hint-btn" type="button">✏️ Edit My Idea</button>
               </div>
             </div>
           </div>
@@ -679,6 +706,7 @@
       let state = loadState();
       let currentGuestPayload = null;
       let isPreviewMode = false;
+      let activeInputMode = "hint";
 
       function generateRoomId() {
         const rand = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -938,7 +966,7 @@
           const wish = (state.wishlists[name] || "").trim();
           const link = (state.giftLinks[name] || "").trim();
           const hasPrefs = Boolean(wish || link);
-          const badgeLabel = link ? "🔗 Link + Hint" : (wish ? "📝 Hint Added" : "Pending hint");
+          const badgeLabel = link ? "🔗 Link Added" : (wish ? "💡 Hint Added" : "Pending idea");
 
           const card = document.createElement("div");
           card.className = "member-card";
@@ -972,16 +1000,17 @@
           tbody.innerHTML = "";
           state.names.forEach((giver) => {
             const receiver = state.assignments[giver] || "—";
-            const rWish = state.wishlists[receiver] || "Not added yet";
-            const rLink = state.giftLinks[receiver];
+            const rWish = state.wishlists[receiver] || "";
+            const rLink = state.giftLinks[receiver] || "";
             const linkHtml = rLink
-              ? ` <a href="${rLink}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-weight:600;">[Product Link ↗]</a>`
+              ? `<a href="${rLink}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-weight:600;">[Product Link ↗]</a>`
               : "";
+            const prefSummary = rWish || (rLink ? "" : "Not added yet");
             const tr = document.createElement("tr");
             tr.innerHTML = `
               <td><strong>${giver}</strong></td>
               <td style="color:var(--gold-soft);">🎁 ${receiver}</td>
-              <td style="color:var(--muted);">${rWish}${linkHtml}</td>
+              <td style="color:var(--muted);">${prefSummary} ${linkHtml}</td>
             `;
             tbody.appendChild(tr);
           });
@@ -996,7 +1025,16 @@
 
         const el = document.getElementById("target-wishlist-display");
         if (el) {
-          el.textContent = latestWish || (latestLink ? "Check out the direct product link below!" : "No gift hint added yet — tap Refresh later to check!");
+          if (latestWish) {
+            el.textContent = latestWish;
+            el.classList.remove("hidden");
+          } else if (latestLink) {
+            el.textContent = "";
+            el.classList.add("hidden");
+          } else {
+            el.textContent = "No idea shared yet — tap Refresh later.";
+            el.classList.remove("hidden");
+          }
         }
 
         const buyWrap = document.getElementById("target-buy-link-wrap");
@@ -1008,6 +1046,32 @@
           } else {
             buyWrap.classList.add("hidden");
           }
+        }
+      }
+
+      function setInputMode(mode, shouldFocus = false) {
+        activeInputMode = mode === "link" ? "link" : "hint";
+        const tabHint = document.getElementById("tab-mode-hint");
+        const tabLink = document.getElementById("tab-mode-link");
+        const panelHint = document.getElementById("panel-mode-hint");
+        const panelLink = document.getElementById("panel-mode-link");
+
+        if (activeInputMode === "link") {
+          tabHint.classList.remove("active");
+          tabHint.setAttribute("aria-selected", "false");
+          tabLink.classList.add("active");
+          tabLink.setAttribute("aria-selected", "true");
+          panelHint.classList.add("hidden");
+          panelLink.classList.remove("hidden");
+          if (shouldFocus) document.getElementById("my-gift-link-input").focus();
+        } else {
+          tabLink.classList.remove("active");
+          tabLink.setAttribute("aria-selected", "false");
+          tabHint.classList.add("active");
+          tabHint.setAttribute("aria-selected", "true");
+          panelLink.classList.add("hidden");
+          panelHint.classList.remove("hidden");
+          if (shouldFocus) document.getElementById("my-wishlist-input").focus();
         }
       }
 
@@ -1056,12 +1120,12 @@
         document.getElementById("my-wishlist-input").value = existingWish;
         document.getElementById("my-gift-link-input").value = existingLink;
 
+        setInputMode(existingLink && !existingWish ? "link" : "hint", false);
+
         document.getElementById("sealed-box").classList.remove("hidden");
         document.getElementById("revealed-box").classList.add("hidden");
 
-        // Always start at Step 1 (Add gift hint & optional link first)
         setGuestStep(1);
-
         updateGuestTargetWishlist();
         pullNtfyWishlists(true);
       }
@@ -1074,7 +1138,6 @@
         renderOrganizer();
       }
 
-      // Subtle ambient snowfall
       function initSnowfall() {
         const canvas = document.getElementById("snow-canvas");
         if (!canvas) return;
@@ -1113,7 +1176,6 @@
         tick();
       }
 
-      // Celebratory confetti on unwrap
       function launchConfetti() {
         const canvas = document.getElementById("confetti-canvas");
         const ctx = canvas.getContext("2d");
@@ -1268,7 +1330,7 @@
 
           if (action === "copy-invite") {
             const link = buildPersonalLink(name);
-            const msg = `🎅 Hey ${name}! Here is your private Secret Santa link for our office gift exchange (Budget: ₹${state.budget}).\n\nTap to add your gift hint & reveal who you're gifting:\n${link}`;
+            const msg = `🎅 Hey ${name}! Here is your private Secret Santa link for our office gift exchange (Budget: ₹${state.budget}).\n\nTap to add your gift idea & reveal who you're gifting:\n${link}`;
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(msg).then(() => {
                 showToast(`📋 WhatsApp invite copied for ${name}!`);
@@ -1307,32 +1369,46 @@
           });
         });
 
-        // Step 1 -> Save Gift Hint + Link & Unlock Step 2
+        // Mutually exclusive toggle tabs (Vague Hint vs Product Link)
+        document.getElementById("tab-mode-hint").addEventListener("click", () => setInputMode("hint", true));
+        document.getElementById("tab-mode-link").addEventListener("click", () => setInputMode("link", true));
+
+        // Step 1 -> Save Active Option (Hint OR Link) & Unlock Step 2
         document.getElementById("save-and-continue-btn").addEventListener("click", async () => {
           if (!currentGuestPayload) return;
           const ta = document.getElementById("my-wishlist-input");
           const linkInput = document.getElementById("my-gift-link-input");
-          const text = ta.value.trim();
-          const rawLink = linkInput.value.trim();
+          let textToSave = "";
+          let linkToSave = "";
 
-          if (!text && !rawLink) {
-            showToast("✍️ Please enter a quick gift hint or paste a product link first!");
-            ta.focus();
-            return;
-          }
-
-          if (rawLink && !sanitizeProductUrl(rawLink)) {
-            showToast("⚠️ Please enter a valid product URL (e.g. amazon.in/...)");
-            linkInput.focus();
-            return;
+          if (activeInputMode === "link") {
+            const rawLink = linkInput.value.trim();
+            if (!rawLink) {
+              showToast("🔗 Paste a product link first!");
+              linkInput.focus();
+              return;
+            }
+            if (!sanitizeProductUrl(rawLink)) {
+              showToast("⚠️ Enter a valid shopping URL");
+              linkInput.focus();
+              return;
+            }
+            linkToSave = rawLink;
+          } else {
+            textToSave = ta.value.trim();
+            if (!textToSave) {
+              showToast("💡 Type a quick hint or tap a suggestion!");
+              ta.focus();
+              return;
+            }
           }
 
           const btn = document.getElementById("save-and-continue-btn");
-          btn.textContent = "Saving & unlocking...";
-          await pushNtfyWishlist(currentGuestPayload.g, text, rawLink);
-          btn.textContent = "💾 Save Hint & Unlock My Secret Santa →";
+          btn.textContent = "Saving...";
+          await pushNtfyWishlist(currentGuestPayload.g, textToSave, linkToSave);
+          btn.textContent = "Save & Continue →";
 
-          showToast("✅ Hint & link saved! Now unwrap your match!");
+          showToast("✅ Saved! Tap to unwrap your match.");
           setGuestStep(2);
         });
 
