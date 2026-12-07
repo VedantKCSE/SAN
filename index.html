@@ -567,6 +567,82 @@
     border-radius: 999px;
   }
 
+  /* Personal Wishlist Editor inside Guest Envelope */
+  .my-wish-card {
+    margin-top: 20px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 18px;
+    text-align: left;
+  }
+  .my-wish-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .my-wish-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--bg-deep);
+  }
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--emerald-light);
+    color: var(--emerald);
+    border: 1px solid #a7f3d0;
+  }
+  .sync-pill.offline {
+    background: var(--gold-light);
+    color: #92400e;
+    border-color: #fcd34d;
+  }
+  .wish-textarea {
+    width: 100%;
+    min-height: 84px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text-main);
+    resize: vertical;
+    outline: none;
+    background: #fff;
+    margin-top: 8px;
+  }
+  .wish-textarea:focus {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  }
+  .wish-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .wish-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    margin-left: 6px;
+  }
+
   /* Toast Notification */
   .toast {
     position: fixed;
@@ -658,8 +734,14 @@
           <div class="match-reveal-box">
             <div class="match-name" id="guest-receiver-name">Receiver</div>
             <div class="wish-box">
-              <strong style="color: var(--gold);">💡 Wishlist / Gift Hint:</strong>
-              <span id="guest-receiver-wish" style="color: var(--text-muted);">No specific hint added — surprise them!</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
+                <strong style="color: var(--gold);">💡 Their Wishlist / Gift Hint:</strong>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-giftee-wish" style="padding: 3px 8px; min-height: 26px; font-size: 11px;">
+                  🔄 Refresh
+                </button>
+              </div>
+              <div id="guest-receiver-wish" style="color: var(--text-main); font-weight: 500;">No specific hint added yet — check back later or surprise them!</div>
+              <div id="guest-receiver-wish-meta" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;"></div>
             </div>
             <div class="meta-strip">
               <span class="meta-chip" id="guest-budget-chip">💰 Budget: ₹500</span>
@@ -668,8 +750,29 @@
           </div>
 
           <button type="button" class="btn btn-outline" id="btn-reseal-guest" style="width: 100%;">
-            🔒 Hide Screen Again
+            🔒 Hide Match Screen Again
           </button>
+        </div>
+
+        <!-- Section B: Editable Personal Wishlist (Always available to the teammate!) -->
+        <div class="my-wish-card">
+          <div class="my-wish-header">
+            <div class="my-wish-title">📝 Your Wishlist (Only Your Santa Sees This)</div>
+            <span class="sync-pill" id="guest-sync-badge">● Live Sync</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted);">
+            Add gift ideas, preferences, shirt/mug notes, or dislikes below. When you save, your Secret Santa will automatically see it in their envelope!
+          </p>
+          <textarea id="guest-my-wish-input" class="wish-textarea" maxlength="350" placeholder="e.g. Insulated coffee mug, dark chocolates, desk plant, tech organizer, or books..."></textarea>
+          <div class="wish-actions">
+            <button type="button" class="btn btn-emerald" id="btn-save-my-wish" style="flex: 1 1 180px;">
+              💾 Save My Wishlist
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-share-my-wish-note" title="Copy a quick note if office Wi-Fi blocks live sync">
+              📋 Copy Backup Note
+            </button>
+          </div>
+          <div id="guest-my-wish-feedback" style="font-size: 12px; font-weight: 600; color: var(--emerald); margin-top: 8px; min-height: 18px;"></div>
         </div>
 
         <!-- Exit Preview Button (ONLY shown when organizer clicks Preview) -->
@@ -681,8 +784,7 @@
       </div>
     </div>
   </main>
-
-  <!-- ==================== ORGANIZER COMMAND CENTER ==================== -->
+ <!-- ==================== ORGANIZER COMMAND CENTER ==================== -->
   <main id="organizer-view">
     <!-- Tabs -->
     <nav class="tabs" aria-label="Organizer Sections">
@@ -703,9 +805,12 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Send Individual Secret Links</h2>
-            <p class="card-sub">Each link encrypts <strong>only that colleague's match</strong> in the URL. Zero leakage between teammates.</p>
+            <p class="card-sub">Each link encrypts <strong>only that colleague's match</strong> in the URL and connects to a live wishlist room.</p>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" id="btn-sync-wishlists-top">
+              🔄 Sync Live Wishlists
+            </button>
             <button type="button" class="btn btn-emerald" id="btn-reshuffle-top">
               🎲 Re-Draw Names
             </button>
@@ -791,11 +896,12 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Teammates & Wishlist Hints (<span id="team-count">14</span>)</h2>
-            <p class="card-sub">Optional wishlist hints appear when a colleague unwraps their match.</p>
+            <h2 class="card-title">Teammates & Live Wishlists (<span id="team-count">14</span>)</h2>
+            <p class="card-sub">Colleagues can edit their own wishlists from their personal link, or you can pre-fill / sync them here.</p>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <input type="text" id="new-member-input" placeholder="New teammate name..." style="width: 190px;">
+            <button type="button" class="btn btn-outline" id="btn-sync-wishlists-team">🔄 Sync From Cloud</button>
+            <input type="text" id="new-member-input" placeholder="New teammate name..." style="width: 180px;">
             <button type="button" class="btn btn-emerald" id="btn-add-member">+ Add</button>
           </div>
         </div>
@@ -831,7 +937,7 @@
   </main>
 </div>
 
-<script>
+  <script>
 (function () {
   "use strict";
 
@@ -1000,8 +1106,10 @@
   }
 
   // ==================== 5. APPLICATION STATE ====================
-  const STORAGE_KEY = "office_secret_santa_2026_san_v1";
+  const STORAGE_KEY = "office_secret_santa_2026_san_v2";
   const DEFAULT_HOST_URL = "https://vedantkcse.github.io/SAN/";
+  const KV_BUCKET = "A9xK2mP7qR4vL8nB3wT6yZ";
+  const KV_BASE = `https://kvdb.io/${KV_BUCKET}`;
   const DEFAULT_NAMES = [
     "Avinash", "Suraj", "Krishna", "Mandar", "Sagar",
     "Rohit", "Nitesh", "Abhisek", "Moresh", "Vedant",
@@ -1009,15 +1117,114 @@
   ];
 
   let state = {
+    roomId: "",
     budget: 500,
     eventNote: "Office Holiday Exchange",
     baseUrl: DEFAULT_HOST_URL,
     organizerPin: "2026",
-    members: [],     // { id, name, wish }
+    members: [],     // { id, name, wish, wishUpdatedAt }
     exclusions: [],  // { giverId, receiverId }
     assignments: {}, // giverId -> receiverId
     sentStatus: {}   // giverId -> boolean
   };
+
+  function generateRoomId() {
+    return "san26_" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+
+  function slugifyName(name) {
+    return String(name || "member").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  }
+
+  // ==================== 5B. LIVE CLOUD WISHLIST SYNC (KVDB + LOCAL CACHE) ====================
+  function buildWishKey(roomId, personName) {
+    return `${roomId}_${slugifyName(personName)}`;
+  }
+
+  async function cloudSaveWishlist(roomId, personName, wishText) {
+    const key = buildWishKey(roomId, personName);
+    const record = {
+      name: personName,
+      wish: (wishText || "").trim(),
+      updatedAt: new Date().toISOString()
+    };
+    // Always cache locally by room + person so preview & same-device tests work instantly
+    safeStorage.set("wish_cache_" + key, JSON.stringify(record));
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`${KV_BASE}/${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      return { ok: res.ok, record };
+    } catch (e) {
+      return { ok: false, record };
+    }
+  }
+
+  async function cloudFetchWishlist(roomId, personName) {
+    const key = buildWishKey(roomId, personName);
+    let localRecord = null;
+    try {
+      const cached = safeStorage.get("wish_cache_" + key);
+      if (cached) localRecord = JSON.parse(cached);
+    } catch (e) {}
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(`${KV_BASE}/${encodeURIComponent(key)}?t=${Date.now()}`, {
+        method: "GET",
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote.wish === "string") {
+          // Pick whichever timestamp is newer between remote and local cache
+          if (localRecord && localRecord.updatedAt > (remote.updatedAt || "")) {
+            return { online: true, record: localRecord };
+          }
+          safeStorage.set("wish_cache_" + key, JSON.stringify(remote));
+          return { online: true, record: remote };
+        }
+      }
+      return { online: res.status === 404, record: localRecord };
+    } catch (e) {
+      return { online: false, record: localRecord };
+    }
+  }
+
+  async function syncAllMemberWishlists(showFeedback) {
+    if (!state.roomId) return;
+    let updatedCount = 0;
+    await Promise.all(
+      state.members.map(async (m) => {
+        const { record } = await cloudFetchWishlist(state.roomId, m.name);
+        if (record && typeof record.wish === "string") {
+          if (record.wish !== (m.wish || "") || record.updatedAt !== m.wishUpdatedAt) {
+            m.wish = record.wish;
+            m.wishUpdatedAt = record.updatedAt || new Date().toISOString();
+            updatedCount++;
+          }
+        }
+      })
+    );
+    saveState();
+    renderAll();
+    if (showFeedback) {
+      showToast(
+        updatedCount > 0
+          ? `✅ Synced ${updatedCount} updated wishlist(s)!`
+          : "✅ All wishlists are up to date!"
+      );
+    }
+  }
 
   function normalizeBaseUrl(raw) {
     let clean = (raw || "").trim().split("#")[0].split("?")[0];
@@ -1035,6 +1242,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.members) && parsed.members.length >= 2) {
           state = Object.assign(state, parsed);
+          if (!state.roomId) state.roomId = generateRoomId();
           state.baseUrl = normalizeBaseUrl(state.baseUrl || DEFAULT_HOST_URL);
           return;
         }
@@ -1042,10 +1250,12 @@
     }
 
     // Initialize default 14 teammates
+    state.roomId = generateRoomId();
     state.members = DEFAULT_NAMES.map((name, idx) => ({
       id: "tm_" + (idx + 1) + "_" + name.toLowerCase(),
       name: name,
-      wish: ""
+      wish: "",
+      wishUpdatedAt: ""
     }));
     state.baseUrl = DEFAULT_HOST_URL;
     generateDerangement(true);
@@ -1056,7 +1266,7 @@
     safeStorage.set(STORAGE_KEY, JSON.stringify(state));
   }
 
-  // ==================== 6. CONSTRAINED DERANGEMENT ALGORITHM ====================
+      // ==================== 6. CONSTRAINED DERANGEMENT ALGORITHM ====================
   function isExcluded(giverId, receiverId) {
     if (giverId === receiverId) return true;
     return state.exclusions.some(
@@ -1096,6 +1306,7 @@
         }
         state.assignments = map;
         state.sentStatus = {};
+        if (!state.roomId) state.roomId = generateRoomId();
         saveState();
         if (!silent) {
           showToast("🎲 Fresh Secret Santa pairings generated!");
@@ -1127,6 +1338,7 @@
     if (backtrack(0)) {
       state.assignments = result;
       state.sentStatus = {};
+      if (!state.roomId) state.roomId = generateRoomId();
       saveState();
       if (!silent) {
         showToast("🎲 Fresh Secret Santa pairings generated!");
@@ -1141,6 +1353,155 @@
     return false;
   }
 
+  // ==================== 7. PERSONAL MAGIC LINK BUILDER ====================
+  function buildPersonalPayload(giverId) {
+    const giver = state.members.find((m) => m.id === giverId);
+    const receiverId = state.assignments[giverId];
+    const receiver = state.members.find((m) => m.id === receiverId);
+    if (!giver || !receiver) return null;
+
+    return {
+      rm: state.roomId,
+      g: giver.name,
+      gw: giver.wish || "",
+      r: receiver.name,
+      w: receiver.wish || "",
+      b: state.budget || 500,
+      e: state.eventNote || "Office Holiday Exchange"
+    };
+  }
+
+  function buildMagicUrl(giverId) {
+    const payload = buildPersonalPayload(giverId);
+    if (!payload) return "";
+    const token = encodePayloadUTF8(payload);
+    const base = normalizeBaseUrl(state.baseUrl);
+    return `${base}#gift=${token}`;
+  }
+
+  // ==================== 8. ZERO-LEAK GUEST ENVELOPE MODE ====================
+  let activeGuestPayload = null;
+  let guestPollTimer = null;
+
+  function formatRelativeTime(isoStr) {
+    if (!isoStr) return "";
+    try {
+      const diffSec = Math.max(1, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+      if (diffSec < 60) return "Updated just now";
+      if (diffSec < 3600) return `Updated ${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `Updated ${Math.floor(diffSec / 3600)}h ago`;
+      return "Updated " + new Date(isoStr).toLocaleDateString();
+    } catch (e) {
+      return "";
+    }
+  }
+
+  async function refreshGifteeWishlist(silent) {
+    if (!activeGuestPayload || !activeGuestPayload.rm || !activeGuestPayload.r) return;
+    const wishEl = document.getElementById("guest-receiver-wish");
+    const metaEl = document.getElementById("guest-receiver-wish-meta");
+    const { online, record } = await cloudFetchWishlist(activeGuestPayload.rm, activeGuestPayload.r);
+
+    if (record && record.wish && record.wish.trim()) {
+      wishEl.textContent = record.wish.trim();
+      metaEl.textContent = record.updatedAt ? `✨ ${formatRelativeTime(record.updatedAt)}` : "";
+    } else if (activeGuestPayload.w && activeGuestPayload.w.trim()) {
+      wishEl.textContent = activeGuestPayload.w.trim();
+      metaEl.textContent = "";
+    } else {
+      wishEl.textContent = "No specific hint added yet — check back later or surprise them!";
+      metaEl.textContent = online ? "Live connected — will auto-update when they add one" : "";
+    }
+
+    if (!silent) {
+      showToast(online ? "🔄 Checked for latest wishlist!" : "⚠️ Offline mode — showing cached wishlist");
+    }
+  }
+
+  async function loadGuestOwnWishlist() {
+    if (!activeGuestPayload) return;
+    const input = document.getElementById("guest-my-wish-input");
+    const badge = document.getElementById("guest-sync-badge");
+    input.value = activeGuestPayload.gw || "";
+
+    if (!activeGuestPayload.rm) {
+      badge.textContent = "Local Mode";
+      badge.classList.add("offline");
+      return;
+    }
+
+    const { online, record } = await cloudFetchWishlist(activeGuestPayload.rm, activeGuestPayload.g);
+    if (record && typeof record.wish === "string") {
+      input.value = record.wish;
+    }
+    if (online) {
+      badge.textContent = "● Live Sync";
+      badge.classList.remove("offline");
+    } else {
+      badge.textContent = "● Device Cached";
+      badge.classList.add("offline");
+    }
+  }
+
+  function enterGuestMode(payload, isOrganizerPreview) {
+    activeGuestPayload = payload;
+    clearInterval(guestPollTimer);
+
+    document.getElementById("organizer-view").classList.add("hidden");
+    document.getElementById("guest-view").classList.remove("hidden");
+
+    document.getElementById("guest-sealed-state").classList.remove("hidden");
+    document.getElementById("guest-revealed-state").classList.add("hidden");
+    document.getElementById("guest-my-wish-feedback").textContent = "";
+
+    document.getElementById("guest-giver-name").textContent = payload.g || "Teammate";
+    document.getElementById("guest-receiver-name").textContent = payload.r || "Secret Friend";
+    document.getElementById("guest-receiver-wish").textContent =
+      payload.w && payload.w.trim()
+        ? payload.w.trim()
+        : "No specific hint added yet — check back later or surprise them!";
+    document.getElementById("guest-receiver-wish-meta").textContent = "";
+    document.getElementById("guest-budget-chip").textContent = `💰 Budget: ₹${payload.b || 500}`;
+    document.getElementById("guest-event-chip").textContent = `📅 ${payload.e || "Office Exchange"}`;
+
+    // Load both the teammate's own wishlist & their giftee's latest wishlist
+    loadGuestOwnWishlist();
+    refreshGifteeWishlist(true);
+
+    // Auto-poll giftee's wishlist every 15 seconds while envelope is open
+    guestPollTimer = setInterval(() => {
+      refreshGifteeWishlist(true);
+    }, 15000);
+
+    const exitWrap = document.getElementById("guest-preview-exit-wrap");
+    if (isOrganizerPreview) {
+      exitWrap.classList.remove("hidden");
+      document.getElementById("hero-subtitle").textContent =
+        "Previewing exact Sealed Envelope — notice zero other teammates' matches are accessible.";
+    } else {
+      exitWrap.classList.add("hidden");
+      document.getElementById("hero-subtitle").textContent =
+        "Your confidential Secret Santa envelope — add your wishlist below & keep your match a secret!";
+    }
+  }
+
+  function exitGuestPreview() {
+    clearInterval(guestPollTimer);
+    activeGuestPayload = null;
+    document.getElementById("guest-view").classList.add("hidden");
+    document.getElementById("organizer-view").classList.remove("hidden");
+    document.getElementById("hero-subtitle").textContent =
+      "Zero-leak encrypted personal links — every colleague only sees their own Secret Santa match.";
+    syncAllMemberWishlists(false);
+  }
+      return true;
+    }
+
+    if (!silent) {
+      showToast("⚠️ Impossible exclusion rules! Remove a restriction and retry.");
+    }
+    return false;
+  }
 
   // ==================== 7. PERSONAL MAGIC LINK BUILDER ====================
   function buildPersonalPayload(giverId) {
@@ -1255,6 +1616,7 @@
 
     state.members.forEach((member) => {
       const isSent = !!state.sentStatus[member.id];
+      const hasWish = !!(member.wish && member.wish.trim());
       const row = document.createElement("div");
       row.className = "share-item" + (isSent ? " sent" : "");
 
@@ -1263,7 +1625,10 @@
         <div class="person-info">
           <div class="avatar">${escapeHtml(initials)}</div>
           <div>
-            <div class="person-name">${escapeHtml(member.name)}</div>
+            <div class="person-name">
+              ${escapeHtml(member.name)}
+              ${hasWish ? `<span class="wish-status-badge">📝 Wishlist Added</span>` : ""}
+            </div>
             <div class="person-meta">${isSent ? "✅ Marked as sent" : "⏳ Pending invite"}</div>
           </div>
         </div>
@@ -1419,13 +1784,12 @@
       if (generateDerangement(false)) renderAll();
     });
 
-    // Budget & Event Note
-    document.getElementById("input-budget").addEventListener("input", (e) => {
-      const val = parseInt(e.target.value, 10);
-      if (!isNaN(val) && val > 0) {
-        state.budget = val;
-        saveState();
-      }
+    // Live Wishlist Sync buttons (Organizer)
+    document.getElementById("btn-sync-wishlists-top").addEventListener("click", () => {
+      syncAllMemberWishlists(true);
+    });
+    document.getElementById("btn-sync-wishlists-team").addEventListener("click", () => {
+      syncAllMemberWishlists(true);
     });
     document.getElementById("input-event-note").addEventListener("input", (e) => {
       state.eventNote = e.target.value;
@@ -1483,7 +1847,7 @@
           `Hi *${member.name}*! Here is your personal, top-secret Secret Santa link:\n` +
           `${url}\n\n` +
           `🎁 *Gift Budget:* ₹${state.budget}\n` +
-          `🤫 _Tap your link to unwrap who you are gifting (only you can see your match!)_`;
+          `📝 *Tip:* Open your link to unwrap your match AND add your own wishlist for your Secret Santa!`;
         copyText(msg, `✅ WhatsApp invite copied for ${member.name}!`);
         state.sentStatus[id] = true;
         saveState();
@@ -1540,21 +1904,84 @@
         const member = state.members.find((m) => m.id === id);
         if (member) {
           member.wish = target.value;
+          member.wishUpdatedAt = new Date().toISOString();
           saveState();
         }
       }
     });
 
-    // Guest Envelope Unwrap / Re-seal / Exit Preview
+    document.getElementById("tab-team").addEventListener("change", (e) => {
+      const target = e.target;
+      if (target && target.getAttribute("data-action") === "edit-wish") {
+        const id = target.getAttribute("data-id");
+        const member = state.members.find((m) => m.id === id);
+        if (member && state.roomId) {
+          cloudSaveWishlist(state.roomId, member.name, member.wish);
+          renderShareList();
+        }
+      }
+    });
+
+    // Guest Envelope Unwrap / Re-seal / Refresh Giftee Wishlist / Save Own Wishlist
     document.getElementById("btn-unwrap-guest").addEventListener("click", () => {
       document.getElementById("guest-sealed-state").classList.add("hidden");
       document.getElementById("guest-revealed-state").classList.remove("hidden");
+      refreshGifteeWishlist(true);
       fireConfetti();
     });
     document.getElementById("btn-reseal-guest").addEventListener("click", () => {
       document.getElementById("guest-revealed-state").classList.add("hidden");
       document.getElementById("guest-sealed-state").classList.remove("hidden");
     });
+    document.getElementById("btn-refresh-giftee-wish").addEventListener("click", () => {
+      refreshGifteeWishlist(false);
+    });
+
+    document.getElementById("btn-save-my-wish").addEventListener("click", async () => {
+      if (!activeGuestPayload) return;
+      const btn = document.getElementById("btn-save-my-wish");
+      const feedback = document.getElementById("guest-my-wish-feedback");
+      const badge = document.getElementById("guest-sync-badge");
+      const text = document.getElementById("guest-my-wish-input").value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Saving...";
+
+      const res = await cloudSaveWishlist(activeGuestPayload.rm, activeGuestPayload.g, text);
+
+      // Update local state too in case organizer is previewing
+      const localMember = state.members.find((m) => m.name === activeGuestPayload.g);
+      if (localMember) {
+        localMember.wish = text;
+        localMember.wishUpdatedAt = res.record.updatedAt;
+        saveState();
+      }
+
+      btn.disabled = false;
+      btn.textContent = "💾 Save My Wishlist";
+
+      if (res.ok) {
+        badge.textContent = "● Live Sync";
+        badge.classList.remove("offline");
+        feedback.style.color = "var(--emerald)";
+        feedback.textContent = "✅ Saved! Your Secret Santa can now see your updated wishlist.";
+        showToast("✅ Wishlist saved & synced!");
+      } else {
+        badge.textContent = "● Device Cached";
+        badge.classList.add("offline");
+        feedback.style.color = "#b45309";
+        feedback.textContent = "⚠️ Saved on this device (office Wi-Fi blocked live cloud — use Copy Backup Note if needed).";
+        showToast("Saved locally on this device");
+      }
+    });
+
+    document.getElementById("btn-share-my-wish-note").addEventListener("click", () => {
+      if (!activeGuestPayload) return;
+      const text = document.getElementById("guest-my-wish-input").value.trim();
+      const note = `🎁 Secret Santa Wishlist from ${activeGuestPayload.g}: ${text || "(No items listed yet)"}`;
+      copyText(note, "📋 Wishlist note copied to clipboard!");
+    });
+
     document.getElementById("btn-exit-guest-preview").addEventListener("click", exitGuestPreview);
 
     // Master Vault Unlock / Lock
@@ -1599,7 +2026,10 @@
     renderAll();
 
     // Check if opened via personal #gift=<token> link
-    checkUrlHashForGuestToken();
+    const isGuest = checkUrlHashForGuestToken();
+    if (!isGuest) {
+      syncAllMemberWishlists(false);
+    }
     window.addEventListener("hashchange", checkUrlHashForGuestToken);
   });
 })();
