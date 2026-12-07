@@ -22,7 +22,7 @@
     --text-muted: #4b5563;
     --border: #e5e7eb;
     --radius: 16px;
-    --shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   }
 
   * {
@@ -33,7 +33,7 @@
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(circle at top center, #123c36 0%, var(--bg-deep) 75%);
+    background: radial-gradient(circle at top center, #123c36 0%, var(--bg-deep) 78%);
     color: var(--text-main);
     min-height: 100vh;
     line-height: 1.5;
@@ -61,7 +61,7 @@
   .flake {
     position: absolute;
     top: -20px;
-    color: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.24);
     user-select: none;
     animation: snowfall linear infinite;
   }
@@ -108,7 +108,7 @@
   .hero p {
     color: #a7f3d0;
     font-size: 14px;
-    max-width: 560px;
+    max-width: 580px;
     margin: 0 auto;
   }
 
@@ -125,13 +125,13 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
   }
   .tab-btn {
-    flex: 1 1 160px;
+    flex: 1 1 180px;
     border: none;
     background: transparent;
     color: #d1fae5;
     font-size: 14px;
     font-weight: 600;
-    padding: 11px 14px;
+    padding: 12px 14px;
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -192,10 +192,11 @@
     border-radius: 10px;
     font-size: 13px;
     font-weight: 600;
-    padding: 9px 14px;
+    padding: 10px 14px;
     cursor: pointer;
     transition: all 0.15s ease;
     text-decoration: none;
+    min-height: 40px;
   }
   .btn:active {
     transform: scale(0.98);
@@ -232,14 +233,16 @@
     border-color: #9ca3af;
   }
   .btn-sm {
-    padding: 6px 10px;
+    padding: 7px 11px;
     font-size: 12px;
     border-radius: 8px;
+    min-height: 34px;
   }
   .btn-lg {
     padding: 14px 24px;
     font-size: 16px;
     border-radius: 12px;
+    min-height: 48px;
   }
 
   /* Form Inputs */
@@ -257,7 +260,6 @@
   }
   input[type="text"],
   input[type="number"],
-  input[type="url"],
   input[type="password"],
   select {
     width: 100%;
@@ -269,6 +271,7 @@
     background: #fff;
     outline: none;
     transition: border-color 0.15s;
+    min-height: 40px;
   }
   input:focus, select:focus {
     border-color: var(--emerald);
@@ -277,25 +280,35 @@
 
   /* Hosting URL Banner */
   .host-box {
-    background: var(--gold-light);
-    border: 1px solid #fcd34d;
+    background: var(--emerald-light);
+    border: 1px solid #6ee7b7;
     border-radius: 12px;
     padding: 14px;
     margin-bottom: 18px;
   }
+  .host-box.warning {
+    background: var(--gold-light);
+    border-color: #fcd34d;
+  }
   .host-box-title {
     font-size: 13px;
     font-weight: 700;
-    color: #92400e;
+    color: #065f46;
     margin-bottom: 4px;
     display: flex;
     align-items: center;
     gap: 6px;
   }
+  .host-box.warning .host-box-title {
+    color: #92400e;
+  }
   .host-box-desc {
     font-size: 12px;
-    color: #78350f;
+    color: #047857;
     margin-bottom: 10px;
+  }
+  .host-box.warning .host-box-desc {
+    color: #78350f;
   }
   .host-row {
     display: flex;
@@ -305,7 +318,33 @@
   .host-row input {
     flex: 1 1 260px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 13px;
+    background: #ffffff;
+  }
+
+  /* Progress Bar */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .progress-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--emerald);
+    width: 0%;
+    transition: width 0.25s ease;
   }
 
   /* Share Rows */
@@ -337,8 +376,8 @@
     min-width: 170px;
   }
   .avatar {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--crimson), #e11d48);
     color: #fff;
@@ -370,16 +409,23 @@
   .sent-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     font-size: 12px;
     font-weight: 600;
-    padding: 6px 10px;
+    padding: 7px 11px;
     border-radius: 8px;
     cursor: pointer;
     border: 1px solid #d1d5db;
     background: #fff;
     color: var(--text-muted);
     user-select: none;
+    min-height: 34px;
+  }
+  .sent-toggle input[type="checkbox"] {
+    accent-color: #ffffff;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
   }
   .sent-toggle.checked {
     background: var(--emerald);
@@ -406,7 +452,7 @@
   }
   .roster-name {
     font-weight: 700;
-    width: 120px;
+    width: 115px;
     font-size: 14px;
   }
   .roster-wish {
@@ -441,31 +487,6 @@
     font-size: 14px;
   }
 
-  /* Pass-the-device cards */
-  .device-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-  }
-  .device-card {
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 16px 12px;
-    text-align: center;
-    background: #fff;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .device-card:hover {
-    border-color: var(--crimson);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
-  }
-  .device-card.revealed {
-    background: var(--bg-soft);
-    border-color: #d1d5db;
-  }
-
   /* ==================== ZERO-LEAK GUEST ENVELOPE MODE ==================== */
   .guest-wrapper {
     max-width: 520px;
@@ -476,7 +497,7 @@
     border-radius: 24px;
     overflow: hidden;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    border: 2px solid rgba(245, 158, 11, 0.4);
+    border: 2px solid rgba(245, 158, 11, 0.45);
     text-align: center;
   }
   .envelope-top {
@@ -486,12 +507,12 @@
     position: relative;
   }
   .wax-seal {
-    width: 68px;
-    height: 68px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: radial-gradient(circle at 30% 30%, #fbbf24, #b45309);
     color: #451a03;
-    font-size: 28px;
+    font-size: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -533,7 +554,7 @@
   .meta-strip {
     display: flex;
     justify-content: center;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
     margin-top: 14px;
   }
@@ -544,31 +565,6 @@
     font-weight: 700;
     padding: 6px 12px;
     border-radius: 999px;
-  }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(7, 25, 23, 0.82);
-    backdrop-filter: blur(4px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 1000;
-  }
-  .modal-backdrop.open {
-    display: flex;
-  }
-  .modal-box {
-    background: #fff;
-    border-radius: 20px;
-    max-width: 440px;
-    width: 100%;
-    padding: 24px;
-    text-align: center;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
   }
 
   /* Toast Notification */
@@ -609,8 +605,10 @@
     .share-actions {
       width: 100%;
     }
-    .share-actions .btn {
+    .share-actions .btn,
+    .share-actions .sent-toggle {
       flex: 1 1 auto;
+      justify-content: center;
     }
   }
 </style>
@@ -626,7 +624,7 @@
   <header class="hero">
     <div class="hero-badge">🎄 Office Holiday Gift Exchange</div>
     <h1>Secret Santa 2026</h1>
-    <p id="hero-subtitle">Private, encrypted personal links so every colleague only sees their own Secret Santa match.</p>
+    <p id="hero-subtitle">Zero-leak encrypted personal links — every colleague only sees their own Secret Santa match.</p>
   </header>
 
   <!-- ==================== ZERO-LEAK GUEST ENVELOPE VIEW ==================== -->
@@ -634,7 +632,7 @@
     <div class="envelope-card">
       <div class="envelope-top">
         <div class="wax-seal">🎁</div>
-        <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.85; font-weight: 700;">
+        <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.88; font-weight: 700;">
           Confidential Assignment For
         </div>
         <h2 id="guest-giver-name" style="font-size: 28px; font-weight: 800; margin-top: 4px;">Teammate</h2>
@@ -644,7 +642,7 @@
         <!-- Sealed State -->
         <div id="guest-sealed-state">
           <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">
-            Make sure no colleague is peeking over your shoulder! Your personal Secret Santa match is sealed inside.
+            Make sure no colleague is peeking over your shoulder! Your personal Secret Santa match is sealed inside this envelope.
           </p>
           <button type="button" class="btn btn-primary btn-lg" id="btn-unwrap-guest" style="width: 100%;">
             ✨ Tap to Unwrap My Secret Santa Match
@@ -674,7 +672,7 @@
           </button>
         </div>
 
-        <!-- Exit Preview Button (ONLY shown when organizer tests a link locally) -->
+        <!-- Exit Preview Button (ONLY shown when organizer clicks Preview) -->
         <div id="guest-preview-exit-wrap" class="hidden" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
           <button type="button" class="btn btn-gold btn-sm" id="btn-exit-guest-preview">
             ← Back to Organizer Command Center
@@ -694,8 +692,8 @@
       <button type="button" class="tab-btn" data-tab="team">
         👥 2. Team, Wishlists & Rules
       </button>
-      <button type="button" class="tab-btn" data-tab="device">
-        🔐 3. Device Reveal & Vault
+      <button type="button" class="tab-btn" data-tab="vault">
+        🔐 3. Organizer Master Vault
       </button>
     </nav>
 
@@ -705,26 +703,34 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Send Individual Secret Links</h2>
-            <p class="card-sub">Each link contains an encrypted code for <strong>only that person's match</strong>. Nobody can view others' pairings.</p>
+            <p class="card-sub">Each link encrypts <strong>only that colleague's match</strong> in the URL. Zero leakage between teammates.</p>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="btn btn-emerald" id="btn-reshuffle-top">
-              🎲 Re-Shuffle Draw
+              🎲 Re-Draw Names
             </button>
           </div>
         </div>
 
         <!-- Hosting URL Configuration Box -->
-        <div class="host-box">
-          <div class="host-box-title">
-            🌐 Website Link Base URL (Required before sharing on WhatsApp/Slack)
+        <div class="host-box" id="host-box">
+          <div class="host-box-title" id="host-box-title">
+            🌐 Live Hosted URL Configured
           </div>
           <div class="host-box-desc" id="host-help-text">
-            Host this <code>secret_santa.html</code> file on Netlify Drop, GitHub Pages, or Vercel, and make sure your live URL appears below so teammates can open their links on their phones.
+            All personal invite links point to <code>https://vedantkcse.github.io/SAN/</code>. Click <strong>Copy WhatsApp Invite</strong> next to each colleague below!
           </div>
           <div class="host-row">
-            <input type="text" id="base-url-input" placeholder="https://your-secret-santa.netlify.app/">
+            <input type="text" id="base-url-input" value="https://vedantkcse.github.io/SAN/" placeholder="https://vedantkcse.github.io/SAN/" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <button type="button" class="btn btn-emerald btn-sm" id="btn-save-base-url">Save URL</button>
+          </div>
+        </div>
+
+        <!-- Sent Progress -->
+        <div class="progress-wrap">
+          <span id="sent-progress-label">Sent: 0 / 14 teammates</span>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="sent-progress-bar"></div>
           </div>
         </div>
 
@@ -738,11 +744,11 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Event Settings & Budget</h2>
-            <p class="card-sub">These details appear inside every colleague's unwrapped gift envelope.</p>
+            <h2 class="card-title">Event Settings & Gift Budget</h2>
+            <p class="card-sub">Shown inside every colleague's unwrapped gift envelope.</p>
           </div>
           <button type="button" class="btn btn-primary" id="btn-reshuffle-team">
-            🎲 Generate / Re-Shuffle Draw
+            🎲 Re-Draw Secret Santa Names
           </button>
         </div>
 
@@ -752,7 +758,7 @@
             <input type="number" id="input-budget" min="50" step="50" value="500">
           </div>
           <div class="input-group">
-            <label class="input-label" for="input-event-note">Exchange Date / Note</label>
+            <label class="input-label" for="input-event-note">Exchange Date / Venue Note</label>
             <input type="text" id="input-event-note" placeholder="e.g. Dec 24 at 4 PM, Office Pantry">
           </div>
         </div>
@@ -762,7 +768,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Exclusion Rules (Optional)</h2>
-            <p class="card-sub">Prevent specific teammates from drawing each other.</p>
+            <p class="card-sub">Prevent specific colleagues from drawing each other.</p>
           </div>
         </div>
 
@@ -775,4 +781,828 @@
             <label class="input-label" for="excl-receiver">Cannot Gift</label>
             <select id="excl-receiver"></select>
           </div>
-          <button type="button" class="btn btn-out
+          <button type="button" class="btn btn-outline" id="btn-add-exclusion">
+            + Add Restriction
+          </button>
+        </div>
+        <div class="pill-list" id="exclusion-pills"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Teammates & Wishlist Hints (<span id="team-count">14</span>)</h2>
+            <p class="card-sub">Optional wishlist hints appear when a colleague unwraps their match.</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" id="new-member-input" placeholder="New teammate name..." style="width: 190px;">
+            <button type="button" class="btn btn-emerald" id="btn-add-member">+ Add</button>
+          </div>
+        </div>
+
+        <div id="roster-container"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ORGANIZER MASTER VAULT -->
+    <section id="tab-vault" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Organizer Master Vault</h2>
+            <p class="card-sub">Locked with PIN (<strong>2026</strong>) so you don't accidentally spoil your own Secret Santa while sharing links!</p>
+          </div>
+        </div>
+
+        <div id="vault-locked-panel" style="display: flex; gap: 10px; flex-wrap: wrap; max-width: 380px;">
+          <input type="password" id="vault-pin-input" placeholder="Enter PIN (2026)" maxlength="8" style="flex: 1;">
+          <button type="button" class="btn btn-primary" id="btn-unlock-vault">🔓 Unlock Vault</button>
+        </div>
+
+        <div id="vault-unlocked-panel" class="hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <span style="font-size: 13px; font-weight: 700; color: var(--crimson);">⚠️ Spoiler Alert: Full pairings table visible below</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-lock-vault">🔒 Lock Vault</button>
+          </div>
+          <div id="vault-table" class="share-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ==================== 1. SAFE STORAGE WRAPPER ====================
+  const memoryStore = {};
+  const safeStorage = {
+    get(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      }
+    },
+    set(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (e) {
+        memoryStore[key] = value;
+      }
+    }
+  };
+
+  // ==================== 2. UTF-8 SAFE BASE64URL CIPHER ====================
+  const CIPHER_SALT = "OFFICE_SANTA_2026_VEDANTKCSE_SAN";
+
+  function encodePayloadUTF8(obj) {
+    const json = JSON.stringify(obj);
+    let bytes;
+    if (typeof TextEncoder !== "undefined") {
+      bytes = new TextEncoder().encode(json);
+    } else {
+      const utf8Str = unescape(encodeURIComponent(json));
+      bytes = new Uint8Array(utf8Str.length);
+      for (let i = 0; i < utf8Str.length; i++) {
+        bytes[i] = utf8Str.charCodeAt(i);
+      }
+    }
+
+    const scrambled = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) {
+      const saltByte = CIPHER_SALT.charCodeAt(i % CIPHER_SALT.length) & 0xff;
+      scrambled[i] = bytes[i] ^ saltByte ^ ((i * 19) & 0xff);
+    }
+
+    let binary = "";
+    for (let i = 0; i < scrambled.length; i++) {
+      binary += String.fromCharCode(scrambled[i]);
+    }
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodePayloadUTF8(token) {
+    try {
+      let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        const saltByte = CIPHER_SALT.charCodeAt(i % CIPHER_SALT.length) & 0xff;
+        bytes[i] = binary.charCodeAt(i) ^ saltByte ^ ((i * 19) & 0xff);
+      }
+
+      let json;
+      if (typeof TextDecoder !== "undefined") {
+        json = new TextDecoder().decode(bytes);
+      } else {
+        let utf8Str = "";
+        for (let i = 0; i < bytes.length; i++) {
+          utf8Str += String.fromCharCode(bytes[i]);
+        }
+        json = decodeURIComponent(escape(utf8Str));
+      }
+      return JSON.parse(json);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // ==================== 3. BUILT-IN HTML5 CANVAS CONFETTI ====================
+  function fireConfetti() {
+    const canvas = document.getElementById("confetti-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ["#c81e32", "#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#fbbf24"];
+    const pieces = [];
+    for (let i = 0; i < 120; i++) {
+      pieces.push({
+        x: canvas.width * 0.5 + (Math.random() - 0.5) * 160,
+        y: canvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 15,
+        vy: Math.random() * -14 - 4,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12
+      });
+    }
+
+    let frame = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let active = false;
+      for (const p of pieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.vx *= 0.99;
+        p.rot += p.vrot;
+        if (p.y < canvas.height + 30) active = true;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      frame++;
+      if (active && frame < 180) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ==================== 4. TOAST & CLIPBOARD ====================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(successMsg),
+        () => fallbackCopy(text, successMsg)
+      );
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(successMsg);
+    } catch (e) {
+      showToast("Copy blocked by browser — please copy manually.");
+    }
+    document.body.removeChild(ta);
+  }
+
+  // ==================== 5. APPLICATION STATE ====================
+  const STORAGE_KEY = "office_secret_santa_2026_san_v1";
+  const DEFAULT_HOST_URL = "https://vedantkcse.github.io/SAN/";
+  const DEFAULT_NAMES = [
+    "Avinash", "Suraj", "Krishna", "Mandar", "Sagar",
+    "Rohit", "Nitesh", "Abhisek", "Moresh", "Vedant",
+    "Kalpesh", "Saroj", "Pramod", "Gajanan"
+  ];
+
+  let state = {
+    budget: 500,
+    eventNote: "Office Holiday Exchange",
+    baseUrl: DEFAULT_HOST_URL,
+    organizerPin: "2026",
+    members: [],     // { id, name, wish }
+    exclusions: [],  // { giverId, receiverId }
+    assignments: {}, // giverId -> receiverId
+    sentStatus: {}   // giverId -> boolean
+  };
+
+  function normalizeBaseUrl(raw) {
+    let clean = (raw || "").trim().split("#")[0].split("?")[0];
+    if (!clean) return DEFAULT_HOST_URL;
+    if (!/^https?:\/\//i.test(clean)) {
+      clean = "https://" + clean;
+    }
+    return clean;
+  }
+
+  function loadState() {
+    const raw = safeStorage.get(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.members) && parsed.members.length >= 2) {
+          state = Object.assign(state, parsed);
+          state.baseUrl = normalizeBaseUrl(state.baseUrl || DEFAULT_HOST_URL);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // Initialize default 14 teammates
+    state.members = DEFAULT_NAMES.map((name, idx) => ({
+      id: "tm_" + (idx + 1) + "_" + name.toLowerCase(),
+      name: name,
+      wish: ""
+    }));
+    state.baseUrl = DEFAULT_HOST_URL;
+    generateDerangement(true);
+    saveState();
+  }
+
+  function saveState() {
+    safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ==================== 6. CONSTRAINED DERANGEMENT ALGORITHM ====================
+  function isExcluded(giverId, receiverId) {
+    if (giverId === receiverId) return true;
+    return state.exclusions.some(
+      (ex) => ex.giverId === giverId && ex.receiverId === receiverId
+    );
+  }
+
+  function generateDerangement(silent) {
+    const ids = state.members.map((m) => m.id);
+    if (ids.length < 2) {
+      if (!silent) showToast("Need at least 2 teammates to draw names.");
+      return false;
+    }
+
+    // Fast randomized Fisher-Yates derangement attempts
+    for (let attempt = 0; attempt < 2500; attempt++) {
+      const pool = ids.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+
+      let valid = true;
+      for (let i = 0; i < ids.length; i++) {
+        if (isExcluded(ids[i], pool[i])) {
+          valid = false;
+          break;
+        }
+      }
+
+      if (valid) {
+        const map = {};
+        for (let i = 0; i < ids.length; i++) {
+          map[ids[i]] = pool[i];
+        }
+        state.assignments = map;
+        state.sentStatus = {};
+        saveState();
+        if (!silent) {
+          showToast("🎲 Fresh Secret Santa pairings generated!");
+          fireConfetti();
+        }
+        return true;
+      }
+    }
+
+    // Deterministic backtracking fallback for strict exclusions
+    const result = {};
+    const used = new Set();
+    function backtrack(idx) {
+      if (idx === ids.length) return true;
+      const giver = ids[idx];
+      const candidates = ids
+        .filter((r) => !used.has(r) && !isExcluded(giver, r))
+        .sort(() => Math.random() - 0.5);
+
+      for (const cand of candidates) {
+        used.add(cand);
+        result[giver] = cand;
+        if (backtrack(idx + 1)) return true;
+        used.delete(cand);
+      }
+      return false;
+    }
+
+    if (backtrack(0)) {
+      state.assignments = result;
+      state.sentStatus = {};
+      saveState();
+      if (!silent) {
+        showToast("🎲 Fresh Secret Santa pairings generated!");
+        fireConfetti();
+      }
+      return true;
+    }
+
+    if (!silent) {
+      showToast("⚠️ Impossible exclusion rules! Remove a restriction and retry.");
+    }
+    return false;
+  }
+
+
+  // ==================== 7. PERSONAL MAGIC LINK BUILDER ====================
+  function buildPersonalPayload(giverId) {
+    const giver = state.members.find((m) => m.id === giverId);
+    const receiverId = state.assignments[giverId];
+    const receiver = state.members.find((m) => m.id === receiverId);
+    if (!giver || !receiver) return null;
+
+    return {
+      g: giver.name,
+      r: receiver.name,
+      w: receiver.wish || "",
+      b: state.budget || 500,
+      e: state.eventNote || "Office Holiday Exchange"
+    };
+  }
+
+  function buildMagicUrl(giverId) {
+    const payload = buildPersonalPayload(giverId);
+    if (!payload) return "";
+    const token = encodePayloadUTF8(payload);
+    const base = normalizeBaseUrl(state.baseUrl);
+    return `${base}#gift=${token}`;
+  }
+
+  // ==================== 8. ZERO-LEAK GUEST ENVELOPE MODE ====================
+  function enterGuestMode(payload, isOrganizerPreview) {
+    document.getElementById("organizer-view").classList.add("hidden");
+    document.getElementById("guest-view").classList.remove("hidden");
+
+    document.getElementById("guest-sealed-state").classList.remove("hidden");
+    document.getElementById("guest-revealed-state").classList.add("hidden");
+
+    document.getElementById("guest-giver-name").textContent = payload.g || "Teammate";
+    document.getElementById("guest-receiver-name").textContent = payload.r || "Secret Friend";
+    document.getElementById("guest-receiver-wish").textContent =
+      payload.w && payload.w.trim()
+        ? payload.w.trim()
+        : "No specific hint added — surprise them!";
+    document.getElementById("guest-budget-chip").textContent = `💰 Budget: ₹${payload.b || 500}`;
+    document.getElementById("guest-event-chip").textContent = `📅 ${payload.e || "Office Exchange"}`;
+
+    const exitWrap = document.getElementById("guest-preview-exit-wrap");
+    if (isOrganizerPreview) {
+      exitWrap.classList.remove("hidden");
+      document.getElementById("hero-subtitle").textContent =
+        "Previewing exact Sealed Envelope — notice zero other teammates' matches are accessible.";
+    } else {
+      exitWrap.classList.add("hidden");
+      document.getElementById("hero-subtitle").textContent =
+        "Your confidential Secret Santa envelope — keep your match a secret!";
+    }
+  }
+
+  function exitGuestPreview() {
+    document.getElementById("guest-view").classList.add("hidden");
+    document.getElementById("organizer-view").classList.remove("hidden");
+    document.getElementById("hero-subtitle").textContent =
+      "Zero-leak encrypted personal links — every colleague only sees their own Secret Santa match.";
+  }
+
+  function checkUrlHashForGuestToken() {
+    const hash = window.location.hash || "";
+    const match = hash.match(/gift=([A-Za-z0-9\-_]+)/);
+    if (match && match[1]) {
+      const payload = decodePayloadUTF8(match[1]);
+      if (payload && payload.g && payload.r) {
+        enterGuestMode(payload, false);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ==================== 9. RENDER ORGANIZER UI ====================
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str == null ? "" : String(str);
+    return div.innerHTML;
+  }
+
+  function renderShareList() {
+    const baseInput = document.getElementById("base-url-input");
+    if (document.activeElement !== baseInput) {
+      baseInput.value = state.baseUrl || DEFAULT_HOST_URL;
+    }
+
+    const hostBox = document.getElementById("host-box");
+    const hostTitle = document.getElementById("host-box-title");
+    const helpText = document.getElementById("host-help-text");
+
+    if (state.baseUrl && /^https?:\/\//i.test(state.baseUrl)) {
+      hostBox.classList.remove("warning");
+      hostTitle.textContent = "🌐 Live Hosted URL Active";
+      helpText.innerHTML = `All invite links point to <code>${escapeHtml(state.baseUrl)}</code>. Tap <strong>Copy WhatsApp Invite</strong> next to each colleague below!`;
+    } else {
+      hostBox.classList.add("warning");
+      hostTitle.textContent = "⚠️ Set Your Hosted URL";
+      helpText.innerHTML = `Enter your hosted URL (e.g. <code>https://vedantkcse.github.io/SAN/</code>) and click <strong>Save URL</strong>.`;
+    }
+
+    // Update Sent Progress
+    const total = state.members.length;
+    const sentCount = state.members.filter((m) => !!state.sentStatus[m.id]).length;
+    const pct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
+    document.getElementById("sent-progress-label").textContent =
+      `Sent: ${sentCount} / ${total} teammates (${pct}%)`;
+    document.getElementById("sent-progress-bar").style.width = `${pct}%`;
+
+    const container = document.getElementById("share-list");
+    container.innerHTML = "";
+
+    state.members.forEach((member) => {
+      const isSent = !!state.sentStatus[member.id];
+      const row = document.createElement("div");
+      row.className = "share-item" + (isSent ? " sent" : "");
+
+      const initials = member.name.slice(0, 2).toUpperCase();
+      row.innerHTML = `
+        <div class="person-info">
+          <div class="avatar">${escapeHtml(initials)}</div>
+          <div>
+            <div class="person-name">${escapeHtml(member.name)}</div>
+            <div class="person-meta">${isSent ? "✅ Marked as sent" : "⏳ Pending invite"}</div>
+          </div>
+        </div>
+        <div class="share-actions">
+          <button type="button" class="btn btn-emerald btn-sm" data-action="copy-whatsapp" data-id="${escapeHtml(member.id)}">
+            💬 Copy WhatsApp Invite
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="copy-link" data-id="${escapeHtml(member.id)}">
+            🔗 Copy Link Only
+          </button>
+          <button type="button" class="btn btn-gold btn-sm" data-action="preview-guest" data-id="${escapeHtml(member.id)}">
+            👁️ Preview
+          </button>
+          <label class="sent-toggle ${isSent ? "checked" : ""}" data-action="toggle-sent-label" data-id="${escapeHtml(member.id)}">
+            <input type="checkbox" ${isSent ? "checked" : ""} data-action="toggle-sent" data-id="${escapeHtml(member.id)}">
+            <span>${isSent ? "Sent" : "Mark Sent"}</span>
+          </label>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function renderTeamTab() {
+    document.getElementById("input-budget").value = state.budget;
+    document.getElementById("input-event-note").value = state.eventNote;
+    document.getElementById("team-count").textContent = state.members.length;
+
+    const giverSel = document.getElementById("excl-giver");
+    const recvSel = document.getElementById("excl-receiver");
+    const optionsHtml = state.members
+      .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`)
+      .join("");
+    giverSel.innerHTML = optionsHtml;
+    recvSel.innerHTML = optionsHtml;
+    if (state.members.length > 1) {
+      recvSel.selectedIndex = 1;
+    }
+
+    const pillsWrap = document.getElementById("exclusion-pills");
+    pillsWrap.innerHTML = "";
+    state.exclusions.forEach((ex, index) => {
+      const g = state.members.find((m) => m.id === ex.giverId);
+      const r = state.members.find((m) => m.id === ex.receiverId);
+      if (!g || !r) return;
+      const pill = document.createElement("span");
+      pill.className = "excl-pill";
+      pill.innerHTML = `
+        ${escapeHtml(g.name)} ✕ ${escapeHtml(r.name)}
+        <button type="button" data-action="remove-excl" data-index="${index}" aria-label="Remove restriction">×</button>
+      `;
+      pillsWrap.appendChild(pill);
+    });
+
+    const roster = document.getElementById("roster-container");
+    roster.innerHTML = "";
+    state.members.forEach((m) => {
+      const row = document.createElement("div");
+      row.className = "roster-row";
+      row.innerHTML = `
+        <div class="roster-name">${escapeHtml(m.name)}</div>
+        <div class="roster-wish">
+          <input type="text" placeholder="Optional wishlist hint for ${escapeHtml(m.name)}'s Santa..." value="${escapeHtml(m.wish || "")}" data-action="edit-wish" data-id="${escapeHtml(m.id)}">
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-action="remove-member" data-id="${escapeHtml(m.id)}" title="Remove teammate">
+          🗑️
+        </button>
+      `;
+      roster.appendChild(row);
+    });
+  }
+
+  function renderVaultTable() {
+    const table = document.getElementById("vault-table");
+    table.innerHTML = "";
+    state.members.forEach((giver) => {
+      const receiverId = state.assignments[giver.id];
+      const receiver = state.members.find((m) => m.id === receiverId);
+      const row = document.createElement("div");
+      row.className = "share-item";
+      row.innerHTML = `
+        <div><strong>🎅 ${escapeHtml(giver.name)}</strong></div>
+        <div style="color: var(--emerald); font-weight: 700;">gifts → 🎁 ${escapeHtml(receiver ? receiver.name : "Unassigned")}</div>
+      `;
+      table.appendChild(row);
+    });
+  }
+
+  function renderAll() {
+    renderShareList();
+    renderTeamTab();
+    renderVaultTable();
+  }
+
+  // ==================== 10. EVENT LISTENERS ====================
+  function setupEvents() {
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        document.getElementById("tab-share").classList.toggle("hidden", target !== "share");
+        document.getElementById("tab-team").classList.toggle("hidden", target !== "team");
+        document.getElementById("tab-vault").classList.toggle("hidden", target !== "vault");
+      });
+    });
+
+    // Save Base URL (Button click, Enter key, and Auto-save on input/blur)
+    const baseUrlInput = document.getElementById("base-url-input");
+    const saveUrlBtn = document.getElementById("btn-save-base-url");
+
+    function commitBaseUrl(showFeedback) {
+      const normalized = normalizeBaseUrl(baseUrlInput.value);
+      state.baseUrl = normalized;
+      if (showFeedback) {
+        baseUrlInput.value = normalized;
+      }
+      saveState();
+      renderShareList();
+
+      if (showFeedback) {
+        saveUrlBtn.textContent = "✓ Saved!";
+        showToast("✅ Saved URL: " + normalized);
+        setTimeout(() => {
+          saveUrlBtn.textContent = "Save URL";
+        }, 1800);
+      }
+    }
+
+    saveUrlBtn.addEventListener("click", () => commitBaseUrl(true));
+    baseUrlInput.addEventListener("input", () => {
+      const raw = baseUrlInput.value.trim();
+      if (raw) {
+        state.baseUrl = normalizeBaseUrl(raw);
+        saveState();
+      }
+    });
+    baseUrlInput.addEventListener("blur", () => commitBaseUrl(false));
+    baseUrlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitBaseUrl(true);
+      }
+    });
+
+    // Re-shuffle buttons
+    document.getElementById("btn-reshuffle-top").addEventListener("click", () => {
+      if (generateDerangement(false)) renderAll();
+    });
+    document.getElementById("btn-reshuffle-team").addEventListener("click", () => {
+      if (generateDerangement(false)) renderAll();
+    });
+
+    // Budget & Event Note
+    document.getElementById("input-budget").addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val > 0) {
+        state.budget = val;
+        saveState();
+      }
+    });
+    document.getElementById("input-event-note").addEventListener("input", (e) => {
+      state.eventNote = e.target.value;
+      saveState();
+    });
+
+    // Add Exclusion
+    document.getElementById("btn-add-exclusion").addEventListener("click", () => {
+      const gId = document.getElementById("excl-giver").value;
+      const rId = document.getElementById("excl-receiver").value;
+      if (!gId || !rId || gId === rId) {
+        showToast("Pick two different teammates.");
+        return;
+      }
+      const exists = state.exclusions.some((ex) => ex.giverId === gId && ex.receiverId === rId);
+      if (!exists) {
+        state.exclusions.push({ giverId: gId, receiverId: rId });
+        generateDerangement(true);
+        saveState();
+        renderAll();
+        showToast("Restriction added & pairings updated!");
+      }
+    });
+
+    // Add Member
+    document.getElementById("btn-add-member").addEventListener("click", () => {
+      const input = document.getElementById("new-member-input");
+      const name = input.value.trim();
+      if (!name) return;
+      state.members.push({
+        id: "tm_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        name: name,
+        wish: ""
+      });
+      input.value = "";
+      generateDerangement(true);
+      saveState();
+      renderAll();
+      showToast(`Added ${name} & updated pairings!`);
+    });
+
+    // Delegated clicks on Share List
+    document.getElementById("share-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      const id = btn.getAttribute("data-id");
+      const member = state.members.find((m) => m.id === id);
+      if (!member) return;
+
+      if (action === "copy-whatsapp") {
+        const url = buildMagicUrl(id);
+        const msg =
+          `🎄 *Office Secret Santa 2026* 🎅\n\n` +
+          `Hi *${member.name}*! Here is your personal, top-secret Secret Santa link:\n` +
+          `${url}\n\n` +
+          `🎁 *Gift Budget:* ₹${state.budget}\n` +
+          `🤫 _Tap your link to unwrap who you are gifting (only you can see your match!)_`;
+        copyText(msg, `✅ WhatsApp invite copied for ${member.name}!`);
+        state.sentStatus[id] = true;
+        saveState();
+        renderShareList();
+      } else if (action === "copy-link") {
+        const url = buildMagicUrl(id);
+        copyText(url, `🔗 Private link copied for ${member.name}!`);
+      } else if (action === "preview-guest") {
+        const payload = buildPersonalPayload(id);
+        if (payload) enterGuestMode(payload, true);
+      }
+    });
+
+    document.getElementById("share-list").addEventListener("change", (e) => {
+      const target = e.target;
+      if (target && target.getAttribute("data-action") === "toggle-sent") {
+        const id = target.getAttribute("data-id");
+        state.sentStatus[id] = target.checked;
+        saveState();
+        renderShareList();
+      }
+    });
+
+    // Delegated events on Team Tab
+    document.getElementById("tab-team").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      if (action === "remove-excl") {
+        const idx = parseInt(btn.getAttribute("data-index"), 10);
+        state.exclusions.splice(idx, 1);
+        saveState();
+        renderTeamTab();
+        showToast("Restriction removed.");
+      } else if (action === "remove-member") {
+        if (state.members.length <= 3) {
+          showToast("Minimum 3 teammates required.");
+          return;
+        }
+        const id = btn.getAttribute("data-id");
+        state.members = state.members.filter((m) => m.id !== id);
+        state.exclusions = state.exclusions.filter((ex) => ex.giverId !== id && ex.receiverId !== id);
+        generateDerangement(true);
+        saveState();
+        renderAll();
+        showToast("Teammate removed & pairings updated.");
+      }
+    });
+
+    document.getElementById("tab-team").addEventListener("input", (e) => {
+      const target = e.target;
+      if (target && target.getAttribute("data-action") === "edit-wish") {
+        const id = target.getAttribute("data-id");
+        const member = state.members.find((m) => m.id === id);
+        if (member) {
+          member.wish = target.value;
+          saveState();
+        }
+      }
+    });
+
+    // Guest Envelope Unwrap / Re-seal / Exit Preview
+    document.getElementById("btn-unwrap-guest").addEventListener("click", () => {
+      document.getElementById("guest-sealed-state").classList.add("hidden");
+      document.getElementById("guest-revealed-state").classList.remove("hidden");
+      fireConfetti();
+    });
+    document.getElementById("btn-reseal-guest").addEventListener("click", () => {
+      document.getElementById("guest-revealed-state").classList.add("hidden");
+      document.getElementById("guest-sealed-state").classList.remove("hidden");
+    });
+    document.getElementById("btn-exit-guest-preview").addEventListener("click", exitGuestPreview);
+
+    // Master Vault Unlock / Lock
+    document.getElementById("btn-unlock-vault").addEventListener("click", () => {
+      const pin = document.getElementById("vault-pin-input").value.trim();
+      if (pin === state.organizerPin) {
+        document.getElementById("vault-locked-panel").classList.add("hidden");
+        document.getElementById("vault-unlocked-panel").classList.remove("hidden");
+        renderVaultTable();
+      } else {
+        showToast("❌ Incorrect PIN (Default is 2026)");
+      }
+    });
+    document.getElementById("btn-lock-vault").addEventListener("click", () => {
+      document.getElementById("vault-pin-input").value = "";
+      document.getElementById("vault-unlocked-panel").classList.add("hidden");
+      document.getElementById("vault-locked-panel").classList.remove("hidden");
+    });
+  }
+
+  // ==================== 11. DECORATIVE SNOWFLAKES ====================
+  function initSnow() {
+    const wrap = document.getElementById("snow-wrap");
+    const flakes = ["❄", "❅", "❆", "•"];
+    for (let i = 0; i < 22; i++) {
+      const el = document.createElement("span");
+      el.className = "flake";
+      el.textContent = flakes[i % flakes.length];
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.fontSize = (Math.random() * 12 + 10) + "px";
+      el.style.animationDuration = (Math.random() * 10 + 10) + "s";
+      el.style.animationDelay = (Math.random() * -15) + "s";
+      wrap.appendChild(el);
+    }
+  }
+
+  // ==================== 12. BOOTSTRAP ====================
+  window.addEventListener("DOMContentLoaded", () => {
+    initSnow();
+    loadState();
+    setupEvents();
+    renderAll();
+
+    // Check if opened via personal #gift=<token> link
+    checkUrlHashForGuestToken();
+    window.addEventListener("hashchange", checkUrlHashForGuestToken);
+  });
+})();
+</script>
+</body>
+</html>
