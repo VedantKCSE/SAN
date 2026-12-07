@@ -244,7 +244,7 @@
 
     .roster-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 14px;
     }
 
@@ -308,7 +308,7 @@
 
     .member-actions {
       display: flex;
-      gap: 7px;
+      gap: 6px;
     }
 
     .member-actions .btn-grow { flex: 1; }
@@ -480,6 +480,29 @@
 
     .vault-table th { color: var(--muted); font-weight: 600; }
 
+    /* Copy Modal Fallback for Sandboxed Browsers */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10001;
+    }
+
+    .modal-card {
+      background: #0f172a;
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 460px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
     .toast {
       position: fixed;
       bottom: 22px;
@@ -505,15 +528,27 @@
   <canvas id="confetti-canvas"></canvas>
   <div id="toast" class="toast">Done!</div>
 
+  <!-- Copy Fallback Modal -->
+  <div id="copy-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="copy-modal-title" style="color:var(--gold-soft);">Share Link</strong>
+        <button type="button" id="close-copy-modal" class="btn btn-sm btn-secondary">✕</button>
+      </div>
+      <textarea id="copy-modal-text" rows="4" readonly style="margin-bottom:12px;"></textarea>
+      <button type="button" id="copy-modal-btn" class="btn btn-green" style="width:100%;">📋 Copy Text</button>
+    </div>
+  </div>
+
   <div class="container">
     <header>
       <div class="badge-row">
         <span id="env-badge" class="pill">Checking mode...</span>
         <span class="pill">🔒 Zero-Leak Encryption</span>
-        <span class="pill">⚡ Zero-Setup Live Sync</span>
+        <span class="pill">⚡ Ultra-Short Links</span>
       </div>
       <h1>🎅 Office Secret Santa 2026</h1>
-      <p class="subtitle">Private 1-to-1 gift exchange with direct shopping links &amp; self-service wishlists</p>
+      <p class="subtitle">Private 1-to-1 gift exchange with short personal links &amp; self-service wishlists</p>
     </header>
 
     <!-- ORGANIZER VIEW -->
@@ -544,7 +579,7 @@
         </div>
 
         <div style="margin-top: 14px;">
-          <label for="base-url-input">Hosted Website URL (for WhatsApp Links)</label>
+          <label for="base-url-input">Hosted Website URL (for Short Links)</label>
           <div class="input-row">
             <input type="text" id="base-url-input" value="https://vedantkcse.github.io/SAN/" placeholder="https://vedantkcse.github.io/SAN/" />
             <button class="btn btn-green" id="save-url-btn" type="button">Save URL</button>
@@ -589,8 +624,8 @@
       <!-- Teammate Roster -->
       <section class="card">
         <div class="card-title">
-          <span>🎁 2. Share Private Links (<span id="member-count">14</span> Teammates)</span>
-          <span style="font-size: 0.8rem; color: var(--muted);">Teammates choose either a vague hint or a product link before unwrapping</span>
+          <span>🎁 2. Share Short Private Links (<span id="member-count">14</span> Teammates)</span>
+          <span style="font-size: 0.8rem; color: var(--muted);">Copy either the WhatsApp invite or just the short URL</span>
         </div>
         <div id="roster-grid" class="roster-grid"></div>
       </section>
@@ -697,8 +732,8 @@
       ];
 
       const DEFAULT_HOST_URL = "https://vedantkcse.github.io/SAN/";
-      const STORAGE_KEY = "office_secret_santa_2026_link_v1";
-      const CIPHER_SALT = "SAFRAN_SANTA_2026_SECRET_KEY";
+      const STORAGE_KEY = "office_secret_santa_2026_short_v2";
+      const CIPHER_SALT = "SAN26";
       const NTFY_BASE = "https://ntfy.sh";
 
       const isLocalFile = window.location.protocol === "file:";
@@ -708,9 +743,9 @@
       let isPreviewMode = false;
       let activeInputMode = "hint";
 
+      // Ultra-short 8-char room ID so generated URLs stay compact
       function generateRoomId() {
-        const rand = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-        return "safran_santa_2026_" + rand;
+        return "s26" + Math.random().toString(36).slice(2, 8);
       }
 
       function safeGetStorage() {
@@ -794,9 +829,12 @@
         safeSetStorage(JSON.stringify(state));
       }
 
-      function encodeToken(obj) {
-        const json = JSON.stringify(obj);
-        const bytes = new TextEncoder().encode(json);
+      // Ultra-compact pipe-delimited XOR + Base64URL encoder (~30 chars instead of 150+)
+      function encodeShortToken(giver, receiver, budget, roomId) {
+        const cleanGiver = String(giver).replace(/\|/g, "");
+        const cleanReceiver = String(receiver).replace(/\|/g, "");
+        const compactStr = `${cleanGiver}|${cleanReceiver}|${budget}|${roomId}`;
+        const bytes = new TextEncoder().encode(compactStr);
         const keyBytes = new TextEncoder().encode(CIPHER_SALT);
         const xored = new Uint8Array(bytes.length);
         for (let i = 0; i < bytes.length; i++) {
@@ -810,31 +848,91 @@
       }
 
       function decodeToken(token) {
-        try {
-          let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
-          while (b64.length % 4) b64 += "=";
-          const binary = atob(b64);
-          const xored = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            xored[i] = binary.charCodeAt(i);
-          }
-          const keyBytes = new TextEncoder().encode(CIPHER_SALT);
-          const bytes = new Uint8Array(xored.length);
-          for (let i = 0; i < xored.length; i++) {
-            bytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
-          }
-          const json = new TextDecoder().decode(bytes);
-          return JSON.parse(json);
-        } catch (e) {
-          return null;
+        // Try compact format first ("SAN26")
+        const saltsToTry = [CIPHER_SALT, "SAFRAN_SANTA_2026_SECRET_KEY"];
+        for (let s = 0; s < saltsToTry.length; s++) {
+          try {
+            let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            const binary = atob(b64);
+            const xored = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+              xored[i] = binary.charCodeAt(i);
+            }
+            const keyBytes = new TextEncoder().encode(saltsToTry[s]);
+            const bytes = new Uint8Array(xored.length);
+            for (let i = 0; i < xored.length; i++) {
+              bytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
+            }
+            const decodedText = new TextDecoder().decode(bytes);
+            if (decodedText.startsWith("{")) {
+              const obj = JSON.parse(decodedText);
+              if (obj && obj.g && obj.r) return obj;
+            } else if (decodedText.includes("|")) {
+              const parts = decodedText.split("|");
+              if (parts.length >= 4 && parts[0] && parts[1]) {
+                return {
+                  g: parts[0],
+                  r: parts[1],
+                  b: Number(parts[2]) || 500,
+                  t: parts[3],
+                  w: "",
+                  l: ""
+                };
+              }
+            }
+          } catch (e) {}
         }
+        return null;
       }
 
       function showToast(msg) {
         const t = document.getElementById("toast");
+        if (!t) return;
         t.textContent = msg;
         t.classList.add("show");
         setTimeout(() => t.classList.remove("show"), 2500);
+      }
+
+      function copyWithFallback(text, successMsg, modalTitle) {
+        // Use textarea + execCommand('copy') first for reliable iFrame/sandbox support
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (e) {}
+        document.body.removeChild(ta);
+
+        if (copied) {
+          showToast(successMsg);
+          return;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg);
+          }).catch(() => {
+            openCopyModal(text, modalTitle);
+          });
+        } else {
+          openCopyModal(text, modalTitle);
+        }
+      }
+
+      function openCopyModal(text, title) {
+        const modal = document.getElementById("copy-modal");
+        const titleEl = document.getElementById("copy-modal-title");
+        const ta = document.getElementById("copy-modal-text");
+        titleEl.textContent = title || "Copy Link";
+        ta.value = text;
+        modal.classList.remove("hidden");
+        ta.focus();
+        ta.select();
       }
 
       function normalizeBaseUrl(raw) {
@@ -860,16 +958,9 @@
 
       function buildPersonalLink(giver) {
         const receiver = state.assignments[giver];
-        const payload = {
-          g: giver,
-          r: receiver,
-          b: state.budget,
-          w: state.wishlists[receiver] || "",
-          l: state.giftLinks[receiver] || "",
-          t: state.roomId
-        };
         const base = normalizeBaseUrl(state.baseUrl);
-        return `${base}#gift=${encodeToken(payload)}`;
+        const token = encodeShortToken(giver, receiver, state.budget, state.roomId);
+        return `${base}#g=${token}`;
       }
 
       function getActiveRoomTopic() {
@@ -982,7 +1073,10 @@
             </div>
             <div class="member-actions">
               <button class="btn btn-green btn-sm btn-grow" data-action="copy-invite" data-name="${name}" type="button">
-                💬 Copy Invite
+                💬 Invite
+              </button>
+              <button class="btn btn-secondary btn-sm" data-action="copy-link" data-name="${name}" type="button" title="Copy short URL only">
+                🔗 Link
               </button>
               <button class="btn btn-secondary btn-sm" data-action="preview" data-name="${name}" type="button" title="Preview link">
                 👁️
@@ -1321,6 +1415,18 @@
           document.getElementById("vault-pin-input").value = "";
         });
 
+        // Copy fallback modal handlers
+        document.getElementById("close-copy-modal").addEventListener("click", () => {
+          document.getElementById("copy-modal").classList.add("hidden");
+        });
+        document.getElementById("copy-modal-btn").addEventListener("click", () => {
+          const ta = document.getElementById("copy-modal-text");
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          showToast("📋 Copied!");
+          document.getElementById("copy-modal").classList.add("hidden");
+        });
+
         // Delegated clicks on teammate cards
         document.getElementById("roster-grid").addEventListener("click", (e) => {
           const btn = e.target.closest("button[data-action]");
@@ -1330,16 +1436,11 @@
 
           if (action === "copy-invite") {
             const link = buildPersonalLink(name);
-            const msg = `🎅 Hey ${name}! Here is your private Secret Santa link for our office gift exchange (Budget: ₹${state.budget}).\n\nTap to add your gift idea & reveal who you're gifting:\n${link}`;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(msg).then(() => {
-                showToast(`📋 WhatsApp invite copied for ${name}!`);
-              }).catch(() => {
-                prompt(`Copy invite for ${name}:`, msg);
-              });
-            } else {
-              prompt(`Copy invite for ${name}:`, msg);
-            }
+            const msg = `🎅 Hey ${name}! Here is your private Secret Santa link (Budget: ₹${state.budget}):\n${link}`;
+            copyWithFallback(msg, `📋 WhatsApp invite copied for ${name}!`, `Invite for ${name}`);
+          } else if (action === "copy-link") {
+            const link = buildPersonalLink(name);
+            copyWithFallback(link, `🔗 Short link copied for ${name}!`, `Short Link for ${name}`);
           } else if (action === "preview") {
             const receiver = state.assignments[name];
             openGuestEnvelope({
@@ -1436,33 +1537,57 @@
         });
       }
 
-      document.addEventListener("DOMContentLoaded", () => {
+      function checkHashRoute() {
+        const hash = window.location.hash || "";
+        let token = "";
+        if (hash.startsWith("#g=")) {
+          token = hash.slice(3).trim();
+        } else if (hash.startsWith("#gift=")) {
+          token = hash.slice(6).trim();
+        }
+        if (token) {
+          const payload = decodeToken(token);
+          if (payload && payload.g && payload.r) {
+            openGuestEnvelope(payload, false);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function bootstrap() {
         initSnowfall();
 
         const badge = document.getElementById("env-badge");
-        if (isLocalFile) {
-          badge.textContent = "💻 Local File Mode";
-          badge.classList.add("local");
-        } else {
-          badge.textContent = "🌐 Live Hosted Mode";
-          badge.classList.add("live");
+        if (badge) {
+          if (isLocalFile) {
+            badge.textContent = "💻 Local File Mode";
+            badge.classList.add("local");
+          } else {
+            badge.textContent = "🌐 Live Hosted Mode";
+            badge.classList.add("live");
+          }
         }
 
         initEvents();
 
-        const hash = window.location.hash || "";
-        if (hash.startsWith("#gift=")) {
-          const token = hash.slice(6);
-          const payload = decodeToken(token);
-          if (payload && payload.g && payload.r) {
-            openGuestEnvelope(payload, false);
-            return;
+        window.addEventListener("hashchange", () => {
+          if (!checkHashRoute()) {
+            closePreview();
           }
-        }
+        });
+
+        if (checkHashRoute()) return;
 
         renderOrganizer();
         pullNtfyWishlists(true);
-      });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootstrap);
+      } else {
+        bootstrap();
+      }
     })();
   </script>
 </body>
