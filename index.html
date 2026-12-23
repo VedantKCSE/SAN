@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brocade SAN Academy — Interactive FOS Lab & Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0a0f1a',
+            panel: '#111827',
+            borderSubtle: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0a0f1a;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Glassmorphic panel styling */
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-panel-subtle {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid #1e293b;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0f1a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Animated FC data flow dashes */
+    @keyframes fcFlow {
+      to { stroke-dashoffset: -36; }
+    }
+    .fc-pulse-active {
+      stroke-dasharray: 8 10;
+      animation: fcFlow 1.1s linear infinite;
+    }
+    .fc-pulse-isl {
+      stroke-dasharray: 6 8;
+      animation: fcFlow 0.9s linear infinite;
+    }
+    @keyframes ledBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .led-blink-amber {
+      animation: ledBlink 0.9s ease-in-out infinite;
+    }
+    .led-blink-green {
+      animation: ledBlink 2.4s ease-in-out infinite;
+    }
+    /* Terminal cursor */
+    .terminal-output {
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    /* Subtle grid background */
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian bg-grid-pattern selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-cyan-500/20 px-4 lg:px-6 py-3">
+    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            Brocade <span class="text-cyan-400">SAN Academy</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 font-mono">Fabric OS v9.1.1b • G620 Training Lab</p>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <button onclick="switchTab('labs')" id="tab-btn-labs" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 whitespace-nowrap bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+          <span>⚡</span> Practical Labs
+        </button>
+        <button onclick="switchTab('concepts')" id="tab-btn-concepts" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2 whitespace-nowrap border border-transparent">
+          <span>🔬</span> Visual Concepts
+        </button>
+        <button onclick="switchTab('cheatsheet')" id="tab-btn-cheatsheet" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2 whitespace-nowrap border border-transparent">
+          <span>📖</span> FOS Cheat Sheet
+        </button>
+        <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2 whitespace-nowrap border border-transparent">
+          <span>🎯</span> Readiness Quiz
+        </button>
+      </nav>
+
+      <!-- Progress & Reset -->
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex flex-col items-end">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400">Lab Progress:</span>
+            <span id="header-progress-text" class="font-mono font-semibold text-emerald-400">0/6</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-400">Quiz Best:</span>
+            <span id="header-quiz-text" class="font-mono font-semibold text-cyan-400">--</span>
+          </div>
+          <div class="w-40 h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
+            <div id="header-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <button onclick="openResetModal()" title="Reset all progress" class="p-2 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 transition-all text-xs font-medium">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-3 sm:p-4 lg:p-5">
+
+    <!-- ==================== TAB 1: PRACTICAL LABS ==================== -->
+    <section id="tab-labs" class="tab-section space-y-4">
+      <!-- Lab Selector Strip -->
+      <div class="glass-panel rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Select Lab:</span>
+          <div id="lab-selector-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadCurrentLabScenario()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-medium transition-all">
+            ↻ Reset Lab State
+          </button>
+        </div>
+      </div>
+
+      <!-- Split-Screen Lab Workspace -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+        <!-- LEFT COLUMN: Guided Lab Instructions & Objectives (4 cols on xl) -->
+        <div class="xl:col-span-4 space-y-4">
+          <div class="glass-panel rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span id="lab-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Beginner</span>
+                  <span id="lab-status-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓ Completed</span>
+                </div>
+                <h2 id="lab-title" class="text-base font-bold text-white">Lab 1: Fabric Discovery & Switch Health</h2>
+              </div>
+            </div>
+
+            <p id="lab-description" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+
+            <!-- Objectives Checklist -->
+            <div class="border-t border-slate-800 pt-3">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lab Objectives</h3>
+                <button onclick="toggleHintBox()" class="text-xs text-cyan-400 hover:text-cyan-300 underline underline-offset-2">
+                  Show/Hide Syntax Hints
+                </button>
+              </div>
+              <ul id="lab-objectives-list" class="space-y-2"></ul>
+            </div>
+
+            <!-- Collapsible Syntax Hint Box -->
+            <div id="lab-hint-box" class="hidden rounded-lg bg-slate-950/90 border border-cyan-500/25 p-3 text-xs font-mono text-cyan-200 space-y-1.5">
+              <div class="text-[10px] uppercase tracking-wider text-cyan-400 font-sans font-semibold">Command Syntax Hints</div>
+              <div id="lab-hint-content"></div>
+            </div>
+
+            <!-- Completion Banner -->
+            <div id="lab-complete-banner" class="hidden rounded-xl bg-emerald-500/15 border border-emerald-500/40 p-3.5 space-y-1.5">
+              <div class="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
+                <span>🎉</span> Lab Completed!
+              </div>
+              <p id="lab-complete-why" class="text-xs text-emerald-100/90 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Hardware Action Controls (for Labs 3 & 4 + Sandbox) -->
+          <div class="glass-panel rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Physical Hardware Actions</h3>
+              <span class="text-[10px] font-mono text-slate-500">Data Center Hands</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btn-replace-sfp" onclick="hardwareReplaceSfp5()" class="px-3 py-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-medium transition-all flex items-center justify-center gap-2">
+                <span>🔧</span> Replace SFP (Port 5)
+              </button>
+              <button id="btn-toggle-isl" onclick="hardwareToggleIsl14()" class="px-3 py-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs font-medium transition-all flex items-center justify-center gap-2">
+                <span>✂️</span> Cut ISL Link (Port 14)
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">Use these controls during Lab 3 (SFP replacement) and Lab 4 (ISL failover) to simulate physical technician actions.</p>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Live Topology + Front Panel + Brocade FOS CLI (8 cols on xl) -->
+        <div class="xl:col-span-8 space-y-4">
+
+          <!-- Live Interactive SAN Fabric Topology -->
+          <div class="glass-panel rounded-xl p-4 relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <h3 class="text-xs sm:text-sm font-semibold text-white">Live Enterprise SAN Fabric Topology</h3>
+                <span id="effective-cfg-badge" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-mono text-cyan-300">Effective: PROD_CFG</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> Active Zoned Path</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span> ISL Trunk (E_Port)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Fault / CRC</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-slate-600 inline-block"></span> Unzoned / Disabled</span>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Topology -->
+            <div class="w-full overflow-x-auto rounded-lg bg-slate-950/80 border border-slate-800/90 p-2">
+              <svg id="san-topology-svg" viewBox="0 0 920 340" class="w-full h-auto min-w-[680px] select-none"></svg>
+            </div>
+
+            <!-- Inspector Card (Shown when clicking any device or port) -->
+            <div id="port-inspector-card" class="hidden mt-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 p-3.5 transition-all">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span id="insp-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <h4 id="insp-title" class="text-sm font-bold text-white">Port 0 — ESXi-01</h4>
+                  <span id="insp-type-badge" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-cyan-300 border border-slate-700">F_Port</span>
+                </div>
+                <button onclick="closeInspector()" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded bg-slate-800">✕ Close</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">WWPN</div>
+                  <div id="insp-wwpn" class="font-mono text-cyan-300 text-[11px] truncate">10:00:00:05:1e:a1:00:01</div>
+                </div>
+                <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Status / Speed</div>
+                  <div id="insp-status" class="font-mono text-emerald-400 text-[11px]">Online / 32G</div>
+                </div>
+                <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">SFP Optical (TX / RX)</div>
+                  <div id="insp-sfp" class="font-mono text-slate-200 text-[11px]">-2.1 / -2.8 dBm</div>
+                </div>
+                <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">CRC Errors</div>
+                  <div id="insp-crc" class="font-mono text-slate-200 text-[11px]">0</div>
+                </div>
+              </div>
+              <div class="mt-2 text-xs flex flex-wrap items-center gap-1.5">
+                <span class="text-slate-400">Active Zones:</span>
+                <span id="insp-zones" class="font-mono text-emerald-300 text-[11px]">Z_ESXi01_Pure</span>
+              </div>
+            </div>
+
+            <!-- Brocade G620 16-Port Front-Panel LED Strip -->
+            <div class="mt-3 rounded-xl bg-slate-950 border border-slate-800 p-3">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold tracking-wider uppercase text-slate-300">BROCADE G620</span>
+                  <span class="text-[10px] font-mono text-cyan-400">SW_CORE_A (Domain 1 • Principal)</span>
+                </div>
+                <span class="text-[10px] text-slate-500">Click any port to inspect</span>
+              </div>
+              <div id="front-panel-ports" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Live Stateful Brocade Fabric OS (FOS) CLI Simulator -->
+          <div class="glass-panel rounded-xl overflow-hidden flex flex-col border border-cyan-500/25">
+            <!-- Terminal Header -->
+            <div class="bg-slate-900/95 px-4 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                <span class="ml-2 text-xs font-mono text-slate-300">SSH — admin@SW_CORE_A (FOS v9.1.1b)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="runCliCommand('help')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300">help</button>
+                <button onclick="runCliCommand('clear')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300">clear</button>
+              </div>
+            </div>
+
+            <!-- Quick-Hint Chips for Beginners -->
+            <div class="bg-slate-950/70 px-3 py-1.5 border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
+              <span class="text-[10px] uppercase tracking-wider text-slate-500 shrink-0 mr-1">Quick Cmds:</span>
+              <button onclick="fillCli('switchshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">switchshow</button>
+              <button onclick="fillCli('nsshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">nsshow</button>
+              <button onclick="fillCli('cfgshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">cfgshow</button>
+              <button onclick="fillCli('porterrshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">porterrshow</button>
+              <button onclick="fillCli('sfpshow 5')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">sfpshow 5</button>
+              <button onclick="fillCli('islshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">islshow</button>
+              <button onclick="fillCli('trunkshow')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-500/20 border border-slate-800 hover:border-cyan-500/40 text-[11px] font-mono text-slate-300 hover:text-cyan-200 shrink-0">trunkshow</button>
+            </div>
+
+            <!-- Terminal Output Area -->
+            <div id="cli-output" onclick="document.getElementById('cli-input').focus()" class="bg-[#05080f] p-3.5 h-72 sm:h-80 overflow-y-auto terminal-output text-xs text-slate-200 space-y-1 cursor-text"></div>
+
+            <!-- Terminal Input Line -->
+            <form id="cli-form" onsubmit="handleCliSubmit(event)" class="bg-[#05080f] border-t border-slate-800/90 px-3.5 py-2.5 flex items-center gap-2">
+              <span id="cli-prompt" class="font-mono text-xs text-emerald-400 font-semibold shrink-0">SW_CORE_A:admin&gt;</span>
+              <input id="cli-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a Brocade FOS command (e.g. switchshow)..." class="w-full bg-transparent text-xs font-mono text-white focus:outline-none placeholder:text-slate-600" />
+              <button type="submit" class="px-3 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-xs font-mono">Run</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VISUAL CONCEPTS ==================== -->
+    <section id="tab-concepts" class="tab-section hidden space-y-5">
+      <!-- Sub-nav for 3 Visualizers -->
+      <div class="glass-panel rounded-xl p-2 flex flex-wrap gap-2">
+        <button onclick="switchConcept('flogi')" id="concept-btn-flogi" class="concept-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+          1. FC Login Sequence (FLOGI → PLOGI → PRLI)
+        </button>
+        <button onclick="switchConcept('rscn')" id="concept-btn-rscn" class="concept-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent">
+          2. Zoning Best Practices & RSCN Impact
+        </button>
+        <button onclick="switchConcept('bbcredit')" id="concept-btn-bbcredit" class="concept-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent">
+          3. Buffer-to-Buffer Credits (BB_Credits) Lab
+        </button>
+      </div>
+
+      <!-- Visualizer A: FC Login Sequence -->
+      <div id="concept-flogi" class="concept-panel glass-panel rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Fibre Channel Fabric Login Sequence</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Watch how an Initiator HBA connects to a Brocade Fabric, receives a 24-bit FCID, queries the Name Server, and establishes SCSI I/O with a Storage Array.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="stepFlogi(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">← Prev</button>
+            <button onclick="stepFlogi(1)" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold">Next Step →</button>
+            <button onclick="resetFlogi()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Reset</button>
+          </div>
+        </div>
+
+        <!-- Step Indicators -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="flogi-steps-bar"></div>
+
+        <!-- Animated Diagram -->
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 overflow-x-auto">
+          <svg id="flogi-svg" viewBox="0 0 860 230" class="w-full h-auto min-w-[620px]"></svg>
+        </div>
+
+        <!-- 24-bit FCID Breakdown & Step Explanation -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-1">What's Happening Now</h3>
+            <p id="flogi-explanation" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2">24-Bit Fibre Channel Address (FCID: <span id="fcid-hex" class="font-mono text-white">0x010200</span>)</h3>
+            <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+              <div class="p-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30">
+                <div class="text-[10px] text-cyan-300">Domain ID (8b)</div>
+                <div class="text-base font-bold text-white">01</div>
+                <div class="text-[10px] text-slate-400">Switch SW_CORE_A</div>
+              </div>
+              <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
+                <div class="text-[10px] text-emerald-300">Area ID (8b)</div>
+                <div class="text-base font-bold text-white">02</div>
+                <div class="text-[10px] text-slate-400">Port Index 2</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30">
+                <div class="text-[10px] text-amber-300">Port ID / AL_PA (8b)</div>
+                <div class="text-base font-bold text-white">00</div>
+                <div class="text-[10px] text-slate-400">Point-to-Point</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualizer B: Zoning & RSCN Impact Simulator -->
+      <div id="concept-rscn" class="concept-panel hidden glass-panel rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Single-Initiator vs. Multi-Initiator Zoning (RSCN Impact)</h2>
+            <p class="text-xs sm:text-sm text-slate-400">See why Brocade & storage vendors strictly mandate Single-Initiator Zoning in production fabrics.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setRscnMode('single')" id="btn-rscn-single" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ✓ Single-Initiator (Best Practice)
+            </button>
+            <button onclick="setRscnMode('multi')" id="btn-rscn-multi" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+              ⚠ Multi-Initiator (Bad Practice)
+            </button>
+            <button onclick="triggerHostReboot()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20">
+              ⚡ Trigger Host-A Reboot
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 overflow-x-auto">
+          <svg id="rscn-svg" viewBox="0 0 860 280" class="w-full h-auto min-w-[620px]"></svg>
+        </div>
+
+        <div id="rscn-status-box" class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 text-sm text-slate-300">
+          Click <strong class="text-rose-400">Trigger Host-A Reboot</strong> to observe how the Brocade Switch distributes Registered State Change Notification (RSCN) frames.
+        </div>
+      </div>
+
+      <!-- Visualizer C: BB_Credits & Congestion Lab -->
+      <div id="concept-bbcredit" class="concept-panel hidden glass-panel rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Buffer-to-Buffer Credits (BB_Credits) & Link Congestion Lab</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Fibre Channel is lossless: a sender can only transmit a frame if it holds a credit. Adjust link distance, speed, and credits to see credit starvation in action.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Link Distance (km)</span>
+              <span id="bb-dist-val" class="font-mono font-bold text-cyan-400">5 km</span>
+            </div>
+            <input id="bb-dist" type="range" min="1" max="40" value="5" oninput="updateBbSim()" class="w-full accent-cyan-400" />
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Link Speed</span>
+              <span id="bb-speed-val" class="font-mono font-bold text-cyan-400">16G FC</span>
+            </div>
+            <select id="bb-speed" onchange="updateBbSim()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white">
+              <option value="8">8G FC</option>
+              <option value="16" selected>16G FC</option>
+              <option value="32">32G FC</option>
+            </select>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Allocated BB_Credits</span>
+              <span id="bb-cred-val" class="font-mono font-bold text-emerald-400">16 Credits</span>
+            </div>
+            <input id="bb-cred" type="range" min="4" max="64" value="16" oninput="updateBbSim()" class="w-full accent-emerald-400" />
+          </div>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Required Credits (Full Wire Speed)</span>
+            <span id="bb-req-val" class="font-mono text-base font-bold text-white">20</span>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Effective Link Utilization</span>
+            <span id="bb-util-val" class="font-mono text-base font-bold text-emerald-400">80%</span>
+          </div>
+          <div id="bb-health-card" class="rounded-xl bg-emerald-500/15 border border-emerald-500/35 p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-200">Status</span>
+            <span id="bb-health-val" class="font-mono text-xs font-bold text-emerald-300">Healthy</span>
+          </div>
+        </div>
+
+        <!-- Live Canvas -->
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-2">
+          <canvas id="bb-canvas" class="w-full h-44 block rounded-lg"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FOS CHEAT SHEET ==================== -->
+    <section id="tab-cheatsheet" class="tab-section hidden space-y-4">
+      <div class="glass-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="cheat-categories">
+          <button onclick="filterCheatCategory('All')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">All</button>
+          <button onclick="filterCheatCategory('Health')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Health</button>
+          <button onclick="filterCheatCategory('Zoning')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Zoning</button>
+          <button onclick="filterCheatCategory('Ports/SFP')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Ports/SFP</button>
+          <button onclick="filterCheatCategory('ISL/Fabric')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">ISL/Fabric</button>
+          <button onclick="filterCheatCategory('Backup/Security')" class="cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Backup/Security</button>
+        </div>
+        <input id="cheat-search" type="text" oninput="renderCheatSheet()" placeholder="Search commands (e.g. cfgenable, sfp, crc)..." class="w-full sm:w-72 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400" />
+      </div>
+
+      <div id="cheat-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: READINESS QUIZ ==================== -->
+    <section id="tab-quiz" class="tab-section hidden max-w-3xl mx-auto space-y-4">
+      <div class="glass-panel rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Brocade SAN Fresher Readiness Assessment</h2>
+            <p class="text-xs text-slate-400">8 scenario-based questions covering Zoning, Port Diagnostics, FC Architecture, and Production Safety.</p>
+          </div>
+          <button onclick="resetQuiz()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-cyan-300">↻ Retake Quiz</button>
+        </div>
+
+        <div id="quiz-container" class="space-y-4"></div>
+
+        <div id="quiz-summary" class="hidden rounded-xl bg-gradient-to-r from-cyan-500/15 to-emerald-500/15 border border-cyan-500/35 p-5 text-center space-y-2">
+          <div class="text-2xl">🏆</div>
+          <h3 id="quiz-final-score" class="text-xl font-bold text-white">Score: 8 / 8</h3>
+          <p id="quiz-final-msg" class="text-sm text-slate-300"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CUSTOM RESET CONFIRMATION MODAL ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 space-y-4 border border-rose-500/30">
+      <h3 class="text-base font-bold text-white">Reset Learning Progress?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">This will clear all completed lab checkmarks and your saved quiz high score from browser storage.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">Cancel</button>
+        <button onclick="confirmResetProgress()" class="px-3.5 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-xs font-semibold text-white">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. PERSISTENT STORAGE & GLOBAL STATE
+    // =========================================================================
+    const STORAGE_KEY = 'brocade_san_academy_v1';
+    let userProgress = {
+      completedLabs: [],
+      quizBestScore: null
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) userProgress = JSON.parse(raw);
+      } catch (e) { console.warn('Storage unavailable'); }
+      updateHeaderProgress();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
+      } catch (e) {}
+      updateHeaderProgress();
+    }
+
+    function updateHeaderProgress() {
+      const done = userProgress.completedLabs.length;
+      const pct = Math.round((done / 6) * 100);
+      document.getElementById('header-progress-text').textContent = `${done}/6`;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+      document.getElementById('header-quiz-text').textContent =
+        userProgress.quizBestScore !== null ? `${userProgress.quizBestScore}/8` : '--';
+    }
+
+    function openResetModal() { document.getElementById('reset-modal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+    function confirmResetProgress() {
+      userProgress = { completedLabs: [], quizBestScore: null };
+      saveProgress();
+      closeResetModal();
+      renderLabSelector();
+      loadLab(currentLabId);
+    }
+
+    // =========================================================================
+    // 2. SWITCH & FABRIC STATE MODEL (BROCADE G620)
+    // =========================================================================
+    let switchState = {};
+    let currentLabId = 1;
+    let labStepProgress = {};
+    let cliHistory = [];
+    let cliHistoryIdx = -1;
+    let pendingConfirmation = null; // { type: 'cfgsave' | 'cfgenable', cfgName?: string }
+    let selectedInspectPort = null;
+
+    function createBaseSwitchState() {
+      // 16 ports on SW_CORE_A (Domain 1, Principal)
+      const ports = [];
+      for (let i = 0; i < 16; i++) {
+        ports.push({
+          index: i,
+          status: 'No_Light',
+          type: 'U_Port',
+          speed: 'N32',
+          device: null,
+          role: null, // 'Initiator' | 'Target' | 'ISL'
+          wwpn: null,
+          fcid: `01${i.toString(16).padStart(2, '0')}00`,
+          sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '36 C', tx: '-2.1', rx: '-40.0', healthy: true },
+          errors: { txFrames: 0, rxFrames: 0, encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+        });
+      }
+
+      // Populate realistic enterprise SAN devices
+      const assign = (idx, data) => Object.assign(ports[idx], data);
+
+      assign(0, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'ESXi-01', role: 'Initiator',
+        wwpn: '10:00:00:05:1e:a1:00:01',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '38 C', tx: '-2.0', rx: '-2.6', healthy: true },
+        errors: { txFrames: '142.4m', rxFrames: '138.9m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(2, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'App-Server-02', role: 'Initiator',
+        wwpn: '10:00:00:05:1e:a1:00:02',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '37 C', tx: '-2.2', rx: '-2.9', healthy: true },
+        errors: { txFrames: '1.2k', rxFrames: '1.1k', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(3, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'ESXi-02', role: 'Initiator',
+        wwpn: '10:00:00:05:1e:a1:00:03',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '39 C', tx: '-1.9', rx: '-2.5', healthy: true },
+        errors: { txFrames: '89.1m', rxFrames: '84.2m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(4, {
+        status: 'Online', type: 'F_Port', speed: '16G', device: 'Legacy-Host-01', role: 'Initiator',
+        wwpn: '10:00:00:05:1e:a1:00:04',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '40 C', tx: '-2.4', rx: '-3.1', healthy: true },
+        errors: { txFrames: '12.5m', rxFrames: '11.9m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(5, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'DB-Prod-01', role: 'Initiator',
+        wwpn: '10:00:00:05:1e:a1:00:05',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '49 C', tx: '-2.1', rx: '-14.8', healthy: false },
+        errors: { txFrames: '210.4m', rxFrames: '198.1m', encIn: 412, crc: 847, encOut: 1294, linkFail: 2, lossSync: 5, lossSig: 1 }
+      });
+      assign(8, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'Pure-FlashArray-01', role: 'Target',
+        wwpn: '50:06:0e:80:07:22:00:08',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '37 C', tx: '-1.8', rx: '-2.2', healthy: true },
+        errors: { txFrames: '480.2m', rxFrames: '475.1m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(9, {
+        status: 'Online', type: 'F_Port', speed: '32G', device: 'NetApp-AFF-A400', role: 'Target',
+        wwpn: '50:0a:09:81:88:11:00:09',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '38 C', tx: '-2.0', rx: '-2.4', healthy: true },
+        errors: { txFrames: '312.7m', rxFrames: '309.4m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(14, {
+        status: 'Online', type: 'E_Port', speed: '32G', device: 'SW_EDGE_B (ISL-1)', role: 'ISL',
+        wwpn: '20:0e:00:05:1e:ff:00:02',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '36 C', tx: '-1.9', rx: '-2.1', healthy: true },
+        errors: { txFrames: '95.4m', rxFrames: '94.8m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+      assign(15, {
+        status: 'Online', type: 'E_Port', speed: '32G', device: 'SW_EDGE_B (ISL-2)', role: 'ISL',
+        wwpn: '20:0f:00:05:1e:ff:00:02',
+        sfp: { vendor: 'BROCADE', wave: '850 nm', temp: '36 C', tx: '-1.9', rx: '-2.2', healthy: true },
+        errors: { txFrames: '94.9m', rxFrames: '95.1m', encIn: 0, crc: 0, encOut: 0, linkFail: 0, lossSync: 0, lossSig: 0 }
+      });
+
+      return {
+        switchName: 'SW_CORE_A',
+        domainId: 1,
+        switchWwn: '10:00:00:05:1e:aa:00:01',
+        edgeSwitch: {
+          name: 'SW_EDGE_B',
+          domainId: 2,
+          wwn: '10:00:00:05:1e:bb:00:02',
+          backupTarget: { port: 1, name: 'Backup-Array-01', wwpn: '50:01:43:80:12:99:00:01', fcid: '020100' }
+        },
+        ports,
+        isl14Cut: false,
+        defined: {
+          aliases: {
+            'ALI_ESXi_01': '10:00:00:05:1e:a1:00:01',
+            'ALI_DB_Prod_01': '10:00:00:05:1e:a1:00:05',
+            'ALI_Legacy_Host_01': '10:00:00:05:1e:a1:00:04',
+            'ALI_Pure_FA01': '50:06:0e:80:07:22:00:08',
+            'ALI_Backup_Arr01': '50:01:43:80:12:99:00:01'
+          },
+          zones: {
+            'Z_ESXi01_Pure': ['ALI_ESXi_01', 'ALI_Pure_FA01'],
+            'Z_DBProd01_Pure': ['ALI_DB_Prod_01', 'ALI_Pure_FA01'],
+            'Z_Legacy_Pure': ['ALI_Legacy_Host_01', 'ALI_Pure_FA01'],
+            'Z_ESXi01_Backup': ['ALI_ESXi_01', 'ALI_Backup_Arr01']
+          },
+          cfgs: {
+            'PROD_CFG': ['Z_ESXi01_Pure', 'Z_DBProd01_Pure', 'Z_Legacy_Pure', 'Z_ESXi01_Backup']
+          }
+        },
+        saved: true,
+        effectiveCfgName: 'PROD_CFG',
+        effectiveZones: {
+          'Z_ESXi01_Pure': ['10:00:00:05:1e:a1:00:01', '50:06:0e:80:07:22:00:08'],
+          'Z_DBProd01_Pure': ['10:00:00:05:1e:a1:00:05', '50:06:0e:80:07:22:00:08'],
+          'Z_Legacy_Pure': ['10:00:00:05:1e:a1:00:04', '50:06:0e:80:07:22:00:08'],
+          'Z_ESXi01_Backup': ['10:00:00:05:1e:a1:00:01', '50:01:43:80:12:99:00:01']
+        }
+      };
+    }
+
+    // Resolve alias or raw WWPN to WWPN
+    function resolveMemberToWwpn(member) {
+      if (switchState.defined.aliases[member]) return switchState.defined.aliases[member];
+      return member.toLowerCase();
+    }
+
+    // =========================================================================
+    // 3. LAB DEFINITIONS (6 GUIDED LABS + FREE SANDBOX)
+    // =========================================================================
+    const LABS = [
+      {
+        id: 1,
+        short: 'Lab 1',
+        title: 'Lab 1: Fabric Discovery & Switch Health Checks',
+        level: 'Beginner',
+        description: 'You just started your shift as a Junior SAN Admin. Perform a standard morning health check on SW_CORE_A to inspect port states, fabric topology, Name Server logins, and overall switch health.',
+        hints: [
+          'switchshow          # View switch info & all port states',
+          'fabricshow          # Verify switches in the fabric & Principal',
+          'nsshow              # Inspect Name Server (connected WWPNs)',
+          'switchstatusshow    # Check overall switch health status'
+        ],
+        why: 'In production, SAN admins run these 4 read-only discovery commands before making any change to establish a baseline and verify that the fabric is healthy.',
+        objectives: [
+          { id: 'l1_sw', text: 'Run switchshow to inspect port statuses on SW_CORE_A' },
+          { id: 'l1_fab', text: 'Run fabricshow to identify the Principal switch & domains' },
+          { id: 'l1_ns', text: 'Run nsshow to view logged-in devices in the Name Server' },
+          { id: 'l1_stat', text: 'Run switchstatusshow to verify switch hardware health' }
+        ],
+        setup: () => { switchState = createBaseSwitchState(); }
+      },
+      {
+        id: 2,
+        short: 'Lab 2',
+        title: 'Lab 2: End-to-End WWN Zoning (App-Server-02 → NetApp)',
+        level: 'Beginner',
+        description: 'A new server App-Server-02 (Port 2) needs Fibre Channel access to NetApp-AFF-A400 (Port 9). Discover their WWPNs, create aliases, build a Single-Initiator zone, add it to PROD_CFG, save, and enable it.',
+        hints: [
+          'nsshow',
+          'alicreate "ALI_App02", "10:00:00:05:1e:a1:00:02"',
+          'alicreate "ALI_NetApp", "50:0a:09:81:88:11:00:09"',
+          'zonecreate "Z_App02_NetApp", "ALI_App02;ALI_NetApp"',
+          'cfgadd "PROD_CFG", "Z_App02_NetApp"',
+          'cfgsave   (confirm with y)',
+          'cfgenable "PROD_CFG"   (confirm with y)'
+        ],
+        why: 'WWN Zoning with Aliases is the gold standard in Brocade SANs. Remember: cfgsave only writes to flash, while cfgenable pushes the zone into the live Effective configuration!',
+        objectives: [
+          { id: 'l2_ns', text: 'Run nsshow to find WWPNs for App-Server-02 (Port 2) & NetApp (Port 9)' },
+          { id: 'l2_ali1', text: 'Create an alias for App-Server-02 (10:00:00:05:1e:a1:00:02)' },
+          { id: 'l2_ali2', text: 'Create an alias for NetApp-AFF-A400 (50:0a:09:81:88:11:00:09)' },
+          { id: 'l2_zone', text: 'Create a zone containing both aliases (zonecreate)' },
+          { id: 'l2_cfgadd', text: 'Add the new zone to PROD_CFG (cfgadd)' },
+          { id: 'l2_save', text: 'Save the defined configuration (cfgsave)' },
+          { id: 'l2_enable', text: 'Enable PROD_CFG (cfgenable "PROD_CFG") & watch topology light up!' }
+        ],
+        setup: () => { switchState = createBaseSwitchState(); }
+      },
+      {
+        id: 3,
+        short: 'Lab 3',
+        title: 'Lab 3: Troubleshooting CRC Errors & Bad SFP (Port 5)',
+        level: 'Beginner-Int',
+        description: 'The DBA team reports slow I/O on DB-Prod-01 (Port 5). Investigate port error counters, inspect SFP optical power levels, safely disable Port 5, replace the failing SFP, re-enable the port, and clear stats.',
+        hints: [
+          'porterrshow        # Check CRC & enc_out errors on Port 5',
+          'sfpshow 5          # Inspect RX optical power (-14.8 dBm is critical!)',
+          'portdisable 5      # Admin disable before physical swap',
+          '[Click "Replace SFP (Port 5)" button on the left panel]',
+          'portenable 5       # Bring port back online',
+          'statsclear         # Clear historical error counters',
+          'porterrshow        # Confirm zero new errors'
+        ],
+        why: 'High CRC errors paired with low SFP RX optical power (-14.8 dBm) indicate a failing transceiver or dirty fiber. Always disable the port, replace hardware, re-enable, and clear stats to verify the fix.',
+        objectives: [
+          { id: 'l3_err', text: 'Run porterrshow to identify CRC & enc_out errors on Port 5' },
+          { id: 'l3_sfp', text: 'Run sfpshow 5 to verify critically low RX optical power' },
+          { id: 'l3_dis', text: 'Run portdisable 5 before replacing hardware' },
+          { id: 'l3_swap', text: 'Click "Replace SFP (Port 5)" in Physical Hardware Actions' },
+          { id: 'l3_en', text: 'Run portenable 5 to bring DB-Prod-01 back online' },
+          { id: 'l3_clr', text: 'Run statsclear and verify clean counters with porterrshow' }
+        ],
+        setup: () => { switchState = createBaseSwitchState(); }
+      },
+      {
+        id: 4,
+        short: 'Lab 4',
+        title: 'Lab 4: Multi-Switch ISL Trunking & FSPF Failover',
+        level: 'Intermediate',
+        description: 'SW_CORE_A connects to SW_EDGE_B via a 2-link ISL Trunk (Ports 14 & 15). Inspect ISL, Trunk, and FSPF routing tables, simulate a fiber cut on Port 14, verify failover, and restore the link.',
+        hints: [
+          'islshow            # View Inter-Switch Links',
+          'trunkshow          # View ISL Trunk group & master port',
+          'fspfshow           # View Fabric Shortest Path First routes',
+          '[Click "Cut ISL Link (Port 14)" button]',
+          'islshow            # Verify Port 15 still carries fabric traffic',
+          '[Click "Restore ISL Link (Port 14)" button]'
+        ],
+        why: 'Brocade ISL Trunking aggregates multiple E_Ports into a single logical 64G/128G pipe with frame-level load balancing and sub-second failover if one fiber is cut.',
+        objectives: [
+          { id: 'l4_isl', text: 'Run islshow and trunkshow to inspect the 2-port ISL trunk' },
+          { id: 'l4_fspf', text: 'Run fspfshow to inspect FSPF routing to Domain 2' },
+          { id: 'l4_cut', text: 'Click "Cut ISL Link (Port 14)" to simulate a fiber cut' },
+          { id: 'l4_ver', text: 'Run islshow or trunkshow to verify Port 15 stays active' },
+          { id: 'l4_rest', text: 'Restore ISL Port 14 and confirm full trunk recovery' }
+        ],
+        setup: () => { switchState = createBaseSwitchState(); }
+      },
+      {
+        id: 5,
+        short: 'Lab 5',
+        title: 'Lab 5: Safe Decommissioning & Zone Cleanup',
+        level: 'Intermediate',
+        description: 'Legacy-Host-01 (Port 4) has been retired. Safely remove its zone (Z_Legacy_Pure) from PROD_CFG, delete the zone and its alias (ALI_Legacy_Host_01), save, and enable PROD_CFG.',
+        hints: [
+          'cfgshow',
+          'cfgremove "PROD_CFG", "Z_Legacy_Pure"',
+          'zonedelete "Z_Legacy_Pure"',
+          'alidelete "ALI_Legacy_Host_01"',
+          'cfgsave',
+          'cfgenable "PROD_CFG"'
+        ],
+        why: 'Leaving stale zones and aliases in a SAN fabric bloats the zone database and creates security risks. Always remove from the cfg first, then delete the zone, then delete the alias.',
+        objectives: [
+          { id: 'l5_show', text: 'Run cfgshow to inspect Z_Legacy_Pure & ALI_Legacy_Host_01' },
+          { id: 'l5_rem', text: 'Remove Z_Legacy_Pure from PROD_CFG (cfgremove)' },
+          { id: 'l5_zdel', text: 'Delete the zone Z_Legacy_Pure (zonedelete)' },
+          { id: 'l5_adel', text: 'Delete the alias ALI_Legacy_Host_01 (alidelete)' },
+          { id: 'l5_en', text: 'Save (cfgsave) and enable PROD_CFG (cfgenable "PROD_CFG")' }
+        ],
+        setup: () => { switchState = createBaseSwitchState(); }
+      },
+      {
+        id: 6,
+        short: 'Lab 6',
+        title: 'Lab 6: Incident Ticket — ESXi-02 Storage Outage',
+        level: 'Intermediate',
+        description: 'URGENT TICKET: ESXi-02 (Port 3) cannot see its LUNs on Pure-FlashArray-01 (Port 8). Another admin tried to configure it earlier. Diagnose BOTH faults using CLI and restore full connectivity!',
+        hints: [
+          'switchshow         # Check Port 3 status (is it Disabled?)',
+          'cfgshow            # Compare Defined vs Effective config!',
+          'portenable 3       # Enable Port 3',
+          'cfgenable "PROD_CFG" # Push Z_ESXi02_Pure into Effective config'
+        ],
+        why: 'Real SAN outages often involve multiple layers: a forgotten administrative port disable AND a zone that was saved to Defined config but never activated with cfgenable.',
+        objectives: [
+          { id: 'l6_diag', text: 'Diagnose the fabric using switchshow and cfgshow' },
+          { id: 'l6_enp', text: 'Administratively enable Port 3 (portenable 3)' },
+          { id: 'l6_cfg', text: 'Activate PROD_CFG (cfgenable "PROD_CFG") to enable Z_ESXi02_Pure' }
+        ],
+        setup: () => {
+          switchState = createBaseSwitchState();
+          // Fault 1: Port 3 is administratively disabled
+          switchState.ports[3].status = 'Disabled';
+          switchState.ports[3].type = 'U_Port';
+          // Fault 2: Zone exists in Defined PROD_CFG, but NOT in Effective config!
+          switchState.defined.aliases['ALI_ESXi_02'] = '10:00:00:05:1e:a1:00:03';
+          switchState.defined.zones['Z_ESXi02_Pure'] = ['ALI_ESXi_02', 'ALI_Pure_FA01'];
+          switchState.defined.cfgs['PROD_CFG'].push('Z_ESXi02_Pure');
+        }
+      },
+      {
+        id: 0,
+        short: 'Sandbox',
+        title: 'Free Sandbox Mode',
+        level: 'Open Lab',
+        description: 'Experiment freely with any Brocade FOS commands, create custom aliases/zones, test port diagnostics, or simulate hardware faults without structured objectives.',
+        hints: [
+          'Type "help" in the terminal to see all supported Brocade FOS commands.',
+          'Try creating your own zones or testing cfgdiff, version, uptime, nsallshow.'
+        ],
+        why: '',
+        objectives: [],
+        setup: () => { switchState = createBaseSwitchState(); }
+      }
+    ];
+
+    function renderLabSelector() {
+      const container = document.getElementById('lab-selector-buttons');
+      container.innerHTML = LABS.map(lab => {
+        const active = lab.id === currentLabId;
+        const done = userProgress.completedLabs.includes(lab.id);
+        return `
+          <button onclick="loadLab(${lab.id})" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border ${
+            active
+              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm shadow-cyan-500/20'
+              : 'bg-slate-900/80 text-slate-400 hover:text-white border-slate-800 hover:border-slate-700'
+          }">
+            ${done ? '<span class="text-emerald-400">✓</span>' : ''}
+            <span>${lab.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function loadLab(id) {
+      currentLabId = id;
+      const lab = LABS.find(l => l.id === id);
+      lab.setup();
+      labStepProgress = {};
+      pendingConfirmation = null;
+      selectedInspectPort = null;
+      closeInspector();
+
+      // Update UI
+      document.getElementById('lab-title').textContent = lab.title;
+      document.getElementById('lab-description').textContent = lab.description;
+      const badge = document.getElementById('lab-badge');
+      badge.textContent = lab.level;
+      badge.className = `px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${
+        lab.level === 'Beginner' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' :
+        lab.level === 'Open Lab' ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30' :
+        'bg-amber-500/15 text-amber-400 border-amber-500/30'
+      }`;
+
+      document.getElementById('lab-hint-content').innerHTML = lab.hints.map(h => `<div>${escapeHtml(h)}</div>`).join('');
+      document.getElementById('lab-hint-box').classList.add('hidden');
+      document.getElementById('lab-complete-banner').classList.add('hidden');
+
+      renderLabSelector();
+      renderLabObjectives();
+      updateHardwareButtons();
+      renderTopology();
+      renderFrontPanel();
+      resetCliTerminal(`Loaded ${lab.title}. Type 'help' for commands.`);
+    }
+
+    function loadCurrentLabScenario() { loadLab(currentLabId); }
+
+    function toggleHintBox() {
+      document.getElementById('lab-hint-box').classList.toggle('hidden');
+    }
+
+    function renderLabObjectives() {
+      const lab = LABS.find(l => l.id === currentLabId);
+      const list = document.getElementById('lab-objectives-list');
+      const pill = document.getElementById('lab-status-pill');
+
+      if (lab.objectives.length === 0) {
+        list.innerHTML = `<li class="text-xs text-slate-400 italic">Free Sandbox — no mandatory objectives. Practice any FOS commands!</li>`;
+        pill.classList.add('hidden');
+        return;
+      }
+
+      let allDone = true;
+      list.innerHTML = lab.objectives.map(obj => {
+        const done = !!labStepProgress[obj.id];
+        if (!done) allDone = false;
+        return `
+          <li class="flex items-start gap-2.5 text-xs p-2 rounded-lg border transition-all ${
+            done ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-slate-900/60 border-slate-800 text-slate-300'
+          }">
+            <span class="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold ${
+              done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500 border border-slate-700'
+            }">${done ? '✓' : '•'}</span>
+            <span>${obj.text}</span>
+          </li>
+        `;
+      }).join('');
+
+      if (allDone && lab.id !== 0) {
+        if (!userProgress.completedLabs.includes(lab.id)) {
+          userProgress.completedLabs.push(lab.id);
+          saveProgress();
+          renderLabSelector();
+        }
+        pill.classList.remove('hidden');
+        document.getElementById('lab-complete-why').textContent = lab.why;
+        document.getElementById('lab-complete-banner').classList.remove('hidden');
+      } else {
+        pill.classList.toggle('hidden', !userProgress.completedLabs.includes(lab.id));
+      }
+    }
+
+    function markObjective(objId) {
+      if (!labStepProgress[objId]) {
+        labStepProgress[objId] = true;
+        renderLabObjectives();
+      }
+    }
+
+    // =========================================================================
+    // 4. HARDWARE ACTIONS (SFP SWAP & ISL CUT)
+    // =========================================================================
+    function updateHardwareButtons() {
+      const btnIsl = document.getElementById('btn-toggle-isl');
+      if (switchState.isl14Cut) {
+        btnIsl.innerHTML = '<span>🔌</span> Restore ISL Link (Port 14)';
+        btnIsl.className = 'px-3 py-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-medium transition-all flex items-center justify-center gap-2';
+      } else {
+        btnIsl.innerHTML = '<span>✂️</span> Cut ISL Link (Port 14)';
+        btnIsl.className = 'px-3 py-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs font-medium transition-all flex items-center justify-center gap-2';
+      }
+    }
+
+    function hardwareReplaceSfp5() {
+      const p5 = switchState.ports[5];
+      p5.sfp = { vendor: 'BROCADE', wave: '850 nm', temp: '35 C', tx: '-2.0', rx: '-2.3', healthy: true };
+      appendCliOutput(`[HARDWARE EVENT] Technician replaced 32G SWL SFP+ transceiver on Port 5 (DB-Prod-01). Optical RX power restored to -2.3 dBm.`, 'text-amber-300');
+      if (currentLabId === 3) markObjective('l3_swap');
+      renderTopology();
+      renderFrontPanel();
+      if (selectedInspectPort === 5) inspectPort(5);
+    }
+
+    function hardwareToggleIsl14() {
+      const p14 = switchState.ports[14];
+      switchState.isl14Cut = !switchState.isl14Cut;
+      if (switchState.isl14Cut) {
+        p14.status = 'No_Light';
+        p14.type = 'U_Port';
+        p14.sfp.rx = '-40.0';
+        appendCliOutput(`[HARDWARE EVENT] Fiber cut on Port 14 (ISL-1)! FSPF & Trunking failed over traffic to Port 15 (ISL-2).`, 'text-rose-400');
+        if (currentLabId === 4) markObjective('l4_cut');
+      } else {
+        p14.status = 'Online';
+        p14.type = 'E_Port';
+        p14.sfp.rx = '-2.1';
+        appendCliOutput(`[HARDWARE EVENT] Fiber restored on Port 14 (ISL-1). E_Port rejoined 2-link ISL Trunk.`, 'text-emerald-400');
+        if (currentLabId === 4 && labStepProgress['l4_cut']) markObjective('l4_rest');
+      }
+      updateHardwareButtons();
+      renderTopology();
+      renderFrontPanel();
+      if (selectedInspectPort === 14) inspectPort(14);
+    }
+
+    // =========================================================================
+    // 5. LIVE SVG TOPOLOGY & FRONT PANEL RENDERER
+    // =========================================================================
+    function getActiveZonesForWwpn(wwpn) {
+      if (!wwpn || !switchState.effectiveCfgName) return [];
+      const matches = [];
+      for (const [zName, members] of Object.entries(switchState.effectiveZones)) {
+        if (members.includes(wwpn.toLowerCase())) matches.push(zName);
+      }
+      return matches;
+    }
+
+    function isPathZonedAndOnline(initPortIdx, targetWwpn) {
+      const p = switchState.ports[initPortIdx];
+      if (!p || p.status !== 'Online' || !p.wwpn) return false;
+      for (const members of Object.values(switchState.effectiveZones)) {
+        if (members.includes(p.wwpn.toLowerCase()) && members.includes(targetWwpn.toLowerCase())) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function renderTopology() {
+      const svg = document.getElementById('san-topology-svg');
+      document.getElementById('effective-cfg-badge').textContent =
+        switchState.effectiveCfgName ? `Effective: ${switchState.effectiveCfgName}` : 'Effective: NONE';
+
+      // Node coordinates
+      const hosts = [
+        { port: 0, x: 95, y: 45, label: 'ESXi-01' },
+        { port: 2, x: 95, y: 105, label: 'App-Server-02' },
+        { port: 3, x: 95, y: 165, label: 'ESXi-02' },
+        { port: 4, x: 95, y: 225, label: 'Legacy-Host-01' },
+        { port: 5, x: 95, y: 285, label: 'DB-Prod-01' }
+      ];
+      const swCore = { x: 390, y: 165 };
+      const swEdge = { x: 660, y: 255 };
+      const targets = [
+        { port: 8, x: 810, y: 75, label: 'Pure-FlashArray-01', wwpn: switchState.ports[8].wwpn, onCore: true },
+        { port: 9, x: 810, y: 165, label: 'NetApp-AFF-A400', wwpn: switchState.ports[9].wwpn, onCore: true },
+        { port: 1, x: 810, y: 255, label: 'Backup-Array-01', wwpn: switchState.edgeSwitch.backupTarget.wwpn, onCore: false }
+      ];
+
+      let html = `
+        <defs>
+          <filter id="glow-emerald"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="glow-cyan"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+      `;
+
+      // Draw Host -> SW_CORE_A links
+      hosts.forEach(h => {
+        const p = switchState.ports[h.port];
+        const hasFault = !p.sfp.healthy || p.errors.crc > 0;
+        const activeZones = getActiveZonesForWwpn(p.wwpn);
+        const isOnline = p.status === 'Online';
+        let stroke = '#334155';
+        let cls = '';
+        if (isOnline && hasFault) { stroke = '#f59e0b'; cls = 'fc-pulse-active'; }
+        else if (isOnline && activeZones.length > 0) { stroke = '#10b981'; cls = 'fc-pulse-active'; }
+        else if (isOnline) { stroke = '#475569'; }
+
+        html += `<path d="M ${h.x + 68} ${h.y} C 230 ${h.y}, 260 ${swCore.y}, ${swCore.x - 65} ${swCore.y}" fill="none" stroke="${stroke}" stroke-width="${activeZones.length > 0 && isOnline ? 2.5 : 1.5}" opacity="0.35"/>`;
+        if (cls) {
+          html += `<path d="M ${h.x + 68} ${h.y} C 230 ${h.y}, 260 ${swCore.y}, ${swCore.x - 65} ${swCore.y}" fill="none" stroke="${stroke}" stroke-width="2.5" class="${cls}"/>`;
+        }
+      });
+
+      // Draw SW_CORE_A -> Core Targets (Pure & NetApp)
+      targets.filter(t => t.onCore).forEach(t => {
+        const p = switchState.ports[t.port];
+        const anyZoned = hosts.some(h => isPathZonedAndOnline(h.port, t.wwpn));
+        const stroke = anyZoned && p.status === 'Online' ? '#10b981' : '#334155';
+        html += `<path d="M ${swCore.x + 65} ${swCore.y} C 560 ${swCore.y}, 600 ${t.y}, ${t.x - 75} ${t.y}" fill="none" stroke="${stroke}" stroke-width="${anyZoned ? 2.5 : 1.5}" opacity="0.35"/>`;
+        if (anyZoned && p.status === 'Online') {
+          html += `<path d="M ${swCore.x + 65} ${swCore.y} C 560 ${swCore.y}, 600 ${t.y}, ${t.x - 75} ${t.y}" fill="none" stroke="${stroke}" stroke-width="2.5" class="fc-pulse-active"/>`;
+        }
+      });
+
+      // Draw ISL Trunk (Ports 14 & 15) between SW_CORE_A and SW_EDGE_B
+      const p14Up = switchState.ports[14].status === 'Online';
+      const p15Up = switchState.ports[15].status === 'Online';
+      // ISL 14
+      html += `<line x1="${swCore.x + 55}" y1="${swCore.y + 18}" x2="${swEdge.x - 58}" y2="${swEdge.y - 8}" stroke="${p14Up ? '#06b6d4' : '#f43f5e'}" stroke-width="2.5" ${p14Up ? 'class="fc-pulse-isl"' : 'stroke-dasharray="4 4" opacity="0.6"'}/>`;
+      // ISL 15
+      html += `<line x1="${swCore.x + 48}" y1="${swCore.y + 28}" x2="${swEdge.x - 58}" y2="${swEdge.y + 6}" stroke="${p15Up ? '#06b6d4' : '#f43f5e'}" stroke-width="2.5" class="fc-pulse-isl"/>`;
+      html += `<text x="520" y="232" fill="${p14Up ? '#22d3ee' : '#fbbf24'}" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${p14Up ? 'ISL Trunk (P14+P15 • 64G)' : 'ISL Degraded (P15 Only • 32G)'}</text>`;
+
+      // Draw SW_EDGE_B -> Backup Array
+      const backupZoned = isPathZonedAndOnline(0, switchState.edgeSwitch.backupTarget.wwpn);
+      html += `<line x1="${swEdge.x + 58}" y1="${swEdge.y}" x2="${targets[2].x - 75}" y2="${targets[2].y}" stroke="${backupZoned ? '#10b981' : '#334155'}" stroke-width="2.5" ${backupZoned ? 'class="fc-pulse-active"' : ''}/>`;
+
+      // Render Host Nodes
+      hosts.forEach(h => {
+        const p = switchState.ports[h.port];
+        const hasFault = !p.sfp.healthy || p.errors.crc > 0;
+        const borderCol = p.status !== 'Online' ? '#64748b' : hasFault ? '#f59e0b' : getActiveZonesForWwpn(p.wwpn).length ? '#10b981' : '#38bdf8';
+        html += `
+          <g onclick="inspectPort(${h.port})" class="cursor-pointer group">
+            <rect x="${h.x - 70}" y="${h.y - 20}" width="138" height="40" rx="8" fill="#0f172a" stroke="${borderCol}" stroke-width="1.5"/>
+            <circle cx="${h.x - 56}" cy="${h.y}" r="4" fill="${borderCol}"/>
+            <text x="${h.x - 45}" y="${h.y - 3}" fill="#f8fafc" font-size="11" font-weight="600">${h.label}</text>
+            <text x="${h.x - 45}" y="${h.y + 11}" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">P${h.port} • ${p.status}</text>
+          </g>
+        `;
+      });
+
+      // Render SW_CORE_A
+      html += `
+        <g onclick="inspectPort(14)" class="cursor-pointer">
+          <rect x="${swCore.x - 68}" y="${swCore.y - 36}" width="136" height="72" rx="10" fill="#111827" stroke="#06b6d4" stroke-width="2" filter="url(#glow-cyan)"/>
+          <text x="${swCore.x}" y="${swCore.y - 12}" fill="#22d3ee" font-size="12" font-weight="700" text-anchor="middle">SW_CORE_A</text>
+          <text x="${swCore.x}" y="${swCore.y + 4}" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Brocade G620</text>
+          <text x="${swCore.x}" y="${swCore.y + 20}" fill="#10b981" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Domain 1 (Principal)</text>
+        </g>
+      `;
+
+      // Render SW_EDGE_B
+      html += `
+        <g onclick="inspectPort(15)" class="cursor-pointer">
+          <rect x="${swEdge.x - 58}" y="${swEdge.y - 30}" width="116" height="60" rx="10" fill="#111827" stroke="#0ea5e9" stroke-width="1.5"/>
+          <text x="${swEdge.x}" y="${swEdge.y - 8}" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">SW_EDGE_B</text>
+          <text x="${swEdge.x}" y="${swEdge.y + 7}" fill="#cbd5e1" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Brocade G620</text>
+          <text x="${swEdge.x}" y="${swEdge.y + 20}" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Domain 2 (Sub)</text>
+        </g>
+      `;
+
+      // Render Target Storage Arrays
+      targets.forEach(t => {
+        const clickHandler = t.onCore ? `inspectPort(${t.port})` : `inspectPort(15)`;
+        html += `
+          <g onclick="${clickHandler}" class="cursor-pointer">
+            <rect x="${t.x - 75}" y="${t.y - 22}" width="150" height="44" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+            <text x="${t.x}" y="${t.y - 4}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${t.label}</text>
+            <text x="${t.x}" y="${t.y + 11}" fill="#34d399" font-size="9" font-family="JetBrains Mono" text-anchor="middle">${t.onCore ? `SW_CORE P${t.port}` : 'SW_EDGE P1'} • Target</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function renderFrontPanel() {
+      const container = document.getElementById('front-panel-ports');
+      container.innerHTML = switchState.ports.map(p => {
+        const hasFault = !p.sfp.healthy || p.errors.crc > 0;
+        let ledColor = 'bg-slate-700';
+        if (p.status === 'Online') {
+          if (hasFault) ledColor = 'bg-amber-400 shadow-[0_0_8px_#f59e0b] led-blink-amber';
+          else if (p.type === 'E_Port') ledColor = 'bg-cyan-400 shadow-[0_0_8px_#06b6d4]';
+          else ledColor = 'bg-emerald-400 shadow-[0_0_8px_#10b981] led-blink-green';
+        }
+        const isSelected = selectedInspectPort === p.index;
+        return `
+          <button onclick="inspectPort(${p.index})" title="Port ${p.index} (${p.device || 'Empty'})" class="flex flex-col items-center p-1.5 rounded-md bg-slate-900 border transition-all ${
+            isSelected ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 hover:border-slate-600'
+          }">
+            <span class="w-2.5 h-2.5 rounded-full ${ledColor} mb-1"></span>
+            <span class="text-[10px] font-mono text-slate-400">${p.index}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function inspectPort(idx) {
+      selectedInspectPort = idx;
+      const p = switchState.ports[idx];
+      const card = document.getElementById('port-inspector-card');
+      card.classList.remove('hidden');
+
+      const hasFault = !p.sfp.healthy || p.errors.crc > 0;
+      document.getElementById('insp-title').textContent = `Port ${p.index} — ${p.device || 'Unassigned Port'}`;
+      document.getElementById('insp-type-badge').textContent = p.type;
+      document.getElementById('insp-wwpn').textContent = p.wwpn || 'N/A';
+      document.getElementById('insp-status').textContent = `${p.status} / ${p.speed}`;
+      document.getElementById('insp-status').className = `font-mono text-[11px] ${p.status === 'Online' ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('insp-sfp').textContent = `${p.sfp.tx} / ${p.sfp.rx} dBm`;
+      document.getElementById('insp-sfp').className = `font-mono text-[11px] ${p.sfp.healthy ? 'text-slate-200' : 'text-rose-400 font-bold'}`;
+      document.getElementById('insp-crc').textContent = p.errors.crc;
+      document.getElementById('insp-crc').className = `font-mono text-[11px] ${p.errors.crc > 0 ? 'text-amber-400 font-bold' : 'text-slate-200'}`;
+
+      const zones = getActiveZonesForWwpn(p.wwpn);
+      document.getElementById('insp-zones').textContent = zones.length ? zones.join(', ') : 'None';
+      document.getElementById('insp-dot').className = `w-2.5 h-2.5 rounded-full ${
+        p.status !== 'Online' ? 'bg-slate-500' : hasFault ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+      renderFrontPanel();
+    }
+
+    function closeInspector() {
+      selectedInspectPort = null;
+      document.getElementById('port-inspector-card').classList.add('hidden');
+      renderFrontPanel();
+    }
+
+    // =========================================================================
+    // 6. BROCADE FABRIC OS (FOS) CLI SIMULATOR
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function resetCliTerminal(banner) {
+      const out = document.getElementById('cli-output');
+      out.innerHTML = `<div class="text-cyan-400/90">${escapeHtml(banner)}</div>`;
+      document.getElementById('cli-prompt').textContent = 'SW_CORE_A:admin>';
+    }
+
+    function appendCliOutput(text, colorClass = 'text-slate-200') {
+      const out = document.getElementById('cli-output');
+      const div = document.createElement('div');
+      div.className = colorClass;
+      div.textContent = text;
+      out.appendChild(div);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function fillCli(cmd) {
+      const input = document.getElementById('cli-input');
+      input.value = cmd;
+      input.focus();
+    }
+
+    function handleCliSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('cli-input');
+      const raw = input.value.trim();
+      input.value = '';
+      if (!raw) return;
+
+      // Handle interactive y/n confirmation for cfgsave / cfgenable
+      if (pendingConfirmation) {
+        appendCliOutput(`${pendingConfirmation.prompt} ${raw}`, 'text-slate-300');
+        const ans = raw.toLowerCase();
+        if (ans === 'y' || ans === 'yes') {
+          if (pendingConfirmation.type === 'cfgsave') {
+            switchState.saved = true;
+            appendCliOutput('Updating flash ...', 'text-emerald-400');
+            if (currentLabId === 2) markObjective('l2_save');
+          } else if (pendingConfirmation.type === 'cfgenable') {
+            const cfgName = pendingConfirmation.cfgName;
+            const zoneList = switchState.defined.cfgs[cfgName];
+            const newEff = {};
+            zoneList.forEach(z => {
+              const members = switchState.defined.zones[z] || [];
+              newEff[z] = members.map(resolveMemberToWwpn);
+            });
+            switchState.effectiveCfgName = cfgName;
+            switchState.effectiveZones = newEff;
+            switchState.saved = true;
+            appendCliOutput(`zone config "${cfgName}" is in effect`, 'text-emerald-400');
+            appendCliOutput('Updating flash ...', 'text-emerald-400');
+            checkZoningLabObjectives();
+            renderTopology();
+            renderFrontPanel();
+          }
+        } else {
+          appendCliOutput('Operation aborted by user.', 'text-amber-400');
+        }
+        pendingConfirmation = null;
+        document.getElementById('cli-prompt').textContent = 'SW_CORE_A:admin>';
+        return;
+      }
+
+      cliHistory.push(raw);
+      cliHistoryIdx = cliHistory.length;
+      runCliCommand(raw);
+    }
+
+    // Up/Down arrow key history
+    document.getElementById('cli-input').addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cliHistoryIdx > 0) {
+          cliHistoryIdx--;
+          e.target.value = cliHistory[cliHistoryIdx];
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cliHistoryIdx < cliHistory.length - 1) {
+          cliHistoryIdx++;
+          e.target.value = cliHistory[cliHistoryIdx];
+        } else {
+          cliHistoryIdx = cliHistory.length;
+          e.target.value = '';
+        }
+      }
+    });
+
+    function parseTwoArgs(argStr) {
+      // Parses: "name", "value" OR name, value OR name value
+      const cleaned = argStr.trim();
+      if (cleaned.includes(',')) {
+        const parts = cleaned.split(',');
+        return [parts[0].replace(/['"]/g, '').trim(), parts.slice(1).join(',').replace(/['"]/g, '').trim()];
+      }
+      const parts = cleaned.split(/\s+/);
+      return [parts[0]?.replace(/['"]/g, '') || '', parts.slice(1).join(' ').replace(/['"]/g, '') || ''];
+    }
+
+    function runCliCommand(raw) {
+      appendCliOutput(`SW_CORE_A:admin> ${raw}`, 'text-emerald-400/90');
+      const parts = raw.trim().split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const rest = raw.trim().slice(cmd.length).trim();
+
+      switch (cmd) {
+        case 'clear':
+          document.getElementById('cli-output').innerHTML = '';
+          return;
+
+        case 'help':
+          appendCliOutput(
+`Supported Brocade FOS Commands:
+  Discovery & Health : switchshow, fabricshow, nsshow, nsallshow, switchstatusshow, version, uptime
+  Zoning             : alicreate, alishow, alidelete, zonecreate, zoneshow, zonedelete,
+                       cfgcreate, cfgadd, cfgremove, cfgshow, cfgdiff, cfgsave, cfgenable, cfgdisable
+  Ports & SFP        : porterrshow, sfpshow <port>, portdisable <port>, portenable <port>, statsclear
+  ISL & Routing      : islshow, trunkshow, fspfshow
+  Utility            : clear, help`, 'text-cyan-300');
+          return;
+
+        case 'version':
+          appendCliOutput(`Kernel:     4.14.67\nFabric OS:  v9.1.1b\nMade on:    Tue Oct 18 14:22:01 2025\nFlash:      Wed Nov 12 09:10:44 2025\nBootProm:   1.0.11`);
+          return;
+
+        case 'uptime':
+          appendCliOutput(` 09:14:22 up 148 days, 6:42, 1 user, load average: 0.14, 0.11, 0.08`);
+          return;
+
+        case 'switchstatusshow':
+          const unhealthy = switchState.ports.some(p => !p.sfp.healthy);
+          appendCliOutput(
+`Switch Health Report:
+Switch Name:      SW_CORE_A
+Switch State:     ${unhealthy ? 'MARGINAL (SFP Optical Power Warning on Port 5)' : 'HEALTHY'}
+Power supplies:   HEALTHY (2/2)
+Temperatures:     HEALTHY
+Fans:             HEALTHY (3/3)
+Flash:            HEALTHY`, unhealthy ? 'text-amber-300' : 'text-emerald-300');
+          if (currentLabId === 1) markObjective('l1_stat');
+          return;
+
+        case 'switchshow': {
+          let out =
+`switchName:     SW_CORE_A
+switchType:     162.0 (Brocade G620)
+switchState:    Online
+switchMode:     Native
+switchRole:     Principal
+switchDomain:   1
+switchId:       fffc01
+switchWwn:      ${switchState.switchWwn}
+zoning:         ON (${switchState.effectiveCfgName || 'NONE'})
+
+Index Port Address Media Speed        State       Proto
+============================================================\n`;
+          switchState.ports.forEach(p => {
+            const devInfo = p.device ? `${p.type.padEnd(7)} ${p.wwpn} (${p.device})` : '';
+            out += `${String(p.index).padStart(3)}  ${String(p.index).padStart(3)}   ${p.fcid}   id    ${p.speed.padEnd(11)} ${p.status.padEnd(11)} FC  ${devInfo}\n`;
+          });
+          appendCliOutput(out);
+          if (currentLabId === 1) markObjective('l1_sw');
+          if (currentLabId === 6) {
+            labStepProgress['_l6_sw'] = true;
+            if (labStepProgress['_l6_cfg']) markObjective('l6_diag');
+          }
+          return;
+        }
+
+        case 'fabricshow':
+          appendCliOutput(
+`Switch ID   Worldwide Name          Enet IP Addr    FC IP Addr      Name
+-------------------------------------------------------------------------
+  1: fffc01 ${switchState.switchWwn} 10.24.10.11     0.0.0.0        >"SW_CORE_A"
+  2: fffc02 ${switchState.edgeSwitch.wwn} 10.24.10.12     0.0.0.0         "SW_EDGE_B"
+
+The Fabric has 2 switches (Principal: SW_CORE_A)`);
+          if (currentLabId === 1) markObjective('l1_fab');
+          return;
+
+        case 'nsshow':
+        case 'nsallshow': {
+          let out = `Local Name Server Entries (SW_CORE_A):\n`;
+          switchState.ports.forEach(p => {
+            if (p.status === 'Online' && p.type === 'F_Port') {
+              out += ` N    ${p.fcid};  PortSymb: "${p.device}"\n      PortName: ${p.wwpn}  Role: ${p.role}\n`;
+            }
+          });
+          if (cmd === 'nsallshow') {
+            const b = switchState.edgeSwitch.backupTarget;
+            out += `\nRemote Name Server Entries (SW_EDGE_B):\n N    ${b.fcid};  PortSymb: "${b.name}"\n      PortName: ${b.wwpn}  Role: Target\n`;
+          }
+          appendCliOutput(out);
+          if (currentLabId === 1) markObjective('l1_ns');
+          if (currentLabId === 2) markObjective('l2_ns');
+          return;
+        }
+
+        case 'porterrshow': {
+          let out = `       frames      enc    crc    crc    too    too    bad    enc   disc   link   loss   loss\n       tx     rx    in    err   g_eof  shrt   long   eof    out   c3     fail   sync   sig\n`;
+          switchState.ports.forEach(p => {
+            if (p.device) {
+              const e = p.errors;
+              out += `${String(p.index).padStart(2)}: ${String(e.txFrames).padStart(6)} ${String(e.rxFrames).padStart(6)} ${String(e.encIn).padStart(5)} ${String(e.crc).padStart(6)}      0      0      0      0 ${String(e.encOut).padStart(6)}      0 ${String(e.linkFail).padStart(6)} ${String(e.lossSync).padStart(6)} ${String(e.lossSig).padStart(5)}  # ${p.device}\n`;
+            }
+          });
+          appendCliOutput(out, switchState.ports[5].errors.crc > 0 ? 'text-amber-300' : 'text-slate-200');
+          if (currentLabId === 3) {
+            markObjective('l3_err');
+            if (labStepProgress['_l3_cleared'] && switchState.ports[5].errors.crc === 0) markObjective('l3_clr');
+          }
+          return;
+        }
+
+        case 'sfpshow': {
+          const idx = parseInt(rest, 10);
+          if (isNaN(idx) || idx < 0 || idx > 15) {
+            appendCliOutput('Usage: sfpshow <port_index 0-15>', 'text-rose-400');
+            return;
+          }
+          const p = switchState.ports[idx];
+          const s = p.sfp;
+          appendCliOutput(
+`Port ${idx} SFP Transceiver (${p.device || 'Empty'}):
+  Vendor Name:   ${s.vendor}
+  Wavelength:    ${s.wave}
+  Temperature:   ${s.temp}
+  TX Power:      ${s.tx} dBm
+  RX Power:      ${s.rx} dBm  ${s.healthy ? '(NORMAL)' : '*** CRITICAL LOW ALARM ***'}`,
+            s.healthy ? 'text-slate-200' : 'text-rose-400');
+          if (currentLabId === 3 && idx === 5) markObjective('l3_sfp');
+          return;
+        }
+
+        case 'portdisable': {
+          const idx = parseInt(rest, 10);
+          if (isNaN(idx) || idx < 0 || idx > 15) { appendCliOutput('Invalid port index.', 'text-rose-400'); return; }
+          switchState.ports[idx].status = 'Disabled';
+          appendCliOutput(`Port ${idx} has been administratively disabled.`, 'text-amber-300');
+          if (currentLabId === 3 && idx === 5) markObjective('l3_dis');
+          renderTopology(); renderFrontPanel();
+          return;
+        }
+
+        case 'portenable': {
+          const idx = parseInt(rest, 10);
+          if (isNaN(idx) || idx < 0 || idx > 15) { appendCliOutput('Invalid port index.', 'text-rose-400'); return; }
+          const p = switchState.ports[idx];
+          p.status = p.device ? 'Online' : 'No_Light';
+          if (p.device && p.role !== 'ISL') p.type = 'F_Port';
+          if (p.role === 'ISL' && !switchState.isl14Cut) p.type = 'E_Port';
+          appendCliOutput(`Port ${idx} has been enabled. Status: ${p.status}`, 'text-emerald-400');
+          if (currentLabId === 3 && idx === 5 && labStepProgress['l3_swap']) markObjective('l3_en');
+          if (currentLabId === 6 && idx === 3) markObjective('l6_enp');
+          renderTopology(); renderFrontPanel();
+          return;
+        }
+
+        case 'statsclear':
+          switchState.ports.forEach(p => {
+            p.errors.encIn = 0; p.errors.crc = 0; p.errors.encOut = 0;
+            p.errors.linkFail = 0; p.errors.lossSync = 0; p.errors.lossSig = 0;
+          });
+          appendCliOutput('All port error statistics cleared.', 'text-emerald-400');
+          if (currentLabId === 3 && labStepProgress['l3_en']) labStepProgress['_l3_cleared'] = true;
+          renderTopology(); renderFrontPanel();
+          return;
+
+        case 'islshow': {
+          let out = `  #  Port  Remote_Port  Remote_WWN               Domain  BW     Status\n----------------------------------------------------------------------\n`;
+          if (!switchState.isl14Cut) out += `  1:  14       14       ${switchState.edgeSwitch.wwn}    2    32G   TRUNK\n`;
+          out += `  2:  15       15       ${switchState.edgeSwitch.wwn}    2    32G   TRUNK\n`;
+          appendCliOutput(out, switchState.isl14Cut ? 'text-amber-300' : 'text-cyan-300');
+          if (currentLabId === 4) {
+            labStepProgress['_l4_isl'] = true;
+            if (labStepProgress['_l4_trunk']) markObjective('l4_isl');
+            if (labStepProgress['l4_cut'] && switchState.isl14Cut) markObjective('l4_ver');
+          }
+          return;
+        }
+
+        case 'trunkshow': {
+          const bw = switchState.isl14Cut ? '32G (Degraded)' : '64G (2x32G)';
+          let out = `  1: 15 -> 15  ${switchState.edgeSwitch.wwn}   2  MASTER\n`;
+          if (!switchState.isl14Cut) out += `     14 -> 14  ${switchState.edgeSwitch.wwn}   2  SLAVE\n`;
+          out += `Total Trunk Bandwidth: ${bw}`;
+          appendCliOutput(out, switchState.isl14Cut ? 'text-amber-300' : 'text-cyan-300');
+          if (currentLabId === 4) {
+            labStepProgress['_l4_trunk'] = true;
+            if (labStepProgress['_l4_isl']) markObjective('l4_isl');
+            if (labStepProgress['l4_cut'] && switchState.isl14Cut) markObjective('l4_ver');
+          }
+          return;
+        }
+
+        case 'fspfshow':
+          appendCliOutput(
+`FSPF Routing Table (SW_CORE_A, Domain 1):
+  Dest Domain   Out Port   Cost   Status
+  ---------------------------------------
+  Domain 2      Port 15    500    ACTIVE (Trunk Master)
+  ${switchState.isl14Cut ? 'Domain 2      Port 14    ---    DOWN' : 'Domain 2      Port 14    500    ACTIVE (Trunk Member)'}`);
+          if (currentLabId === 4) markObjective('l4_fspf');
+          return;
+
+        // ---------------- ZONING COMMANDS ----------------
+        case 'alishow': {
+          let out = 'Defined Aliases:\n';
+          for (const [k, v] of Object.entries(switchState.defined.aliases)) {
+            out += `  alias: ${k}\n         ${v}\n`;
+          }
+          appendCliOutput(out);
+          return;
+        }
+
+        case 'alicreate': {
+          const [name, wwpn] = parseTwoArgs(rest);
+          if (!name || !wwpn) { appendCliOutput('Usage: alicreate "alias_name", "wwpn"', 'text-rose-400'); return; }
+          switchState.defined.aliases[name] = wwpn.toLowerCase();
+          switchState.saved = false;
+          appendCliOutput(`Alias "${name}" created -> ${wwpn.toLowerCase()}`, 'text-emerald-400');
+          if (currentLabId === 2) {
+            if (wwpn.toLowerCase() === '10:00:00:05:1e:a1:00:02') markObjective('l2_ali1');
+            if (wwpn.toLowerCase() === '50:0a:09:81:88:11:00:09') markObjective('l2_ali2');
+          }
+          return;
+        }
+
+        case 'alidelete': {
+          const name = rest.replace(/['"]/g, '').trim();
+          if (!switchState.defined.aliases[name]) { appendCliOutput(`Alias "${name}" does not exist.`, 'text-rose-400'); return; }
+          delete switchState.defined.aliases[name];
+          switchState.saved = false;
+          appendCliOutput(`Alias "${name}" deleted.`, 'text-emerald-400');
+          if (currentLabId === 5 && name === 'ALI_Legacy_Host_01') markObjective('l5_adel');
+          return;
+        }
+
+        case 'zoneshow': {
+          let out = 'Defined Zones:\n';
+          for (const [k, v] of Object.entries(switchState.defined.zones)) {
+            out += `  zone:  ${k}\n         ${v.join('; ')}\n`;
+          }
+          appendCliOutput(out);
+          return;
+        }
+
+        case 'zonecreate': {
+          const [name, membersStr] = parseTwoArgs(rest);
+          if (!name || !membersStr) { appendCliOutput('Usage: zonecreate "zone_name", "member1;member2"', 'text-rose-400'); return; }
+          const members = membersStr.split(';').map(m => m.trim()).filter(Boolean);
+          switchState.defined.zones[name] = members;
+          switchState.saved = false;
+          appendCliOutput(`Zone "${name}" created with members: ${members.join('; ')}`, 'text-emerald-400');
+          if (currentLabId === 2) {
+            const resolved = members.map(resolveMemberToWwpn);
+            if (resolved.includes('10:00:00:05:1e:a1:00:02') && resolved.includes('50:0a:09:81:88:11:00:09')) {
+              markObjective('l2_zone');
+            }
+          }
+          return;
+        }
+
+        case 'zonedelete': {
+          const name = rest.replace(/['"]/g, '').trim();
+          if (!switchState.defined.zones[name]) { appendCliOutput(`Zone "${name}" does not exist.`, 'text-rose-400'); return; }
+          delete switchState.defined.zones[name];
+          switchState.saved = false;
+          appendCliOutput(`Zone "${name}" deleted.`, 'text-emerald-400');
+          if (currentLabId === 5 && name === 'Z_Legacy_Pure') markObjective('l5_zdel');
+          return;
+        }
+
+        case 'cfgcreate': {
+          const [cfg, zone] = parseTwoArgs(rest);
+          if (!cfg || !zone) { appendCliOutput('Usage: cfgcreate "cfg_name", "zone_name"', 'text-rose-400'); return; }
+          switchState.defined.cfgs[cfg] = zone.split(';').map(z => z.trim()).filter(Boolean);
+          switchState.saved = false;
+          appendCliOutput(`Configuration "${cfg}" created.`, 'text-emerald-400');
+          return;
+        }
+
+        case 'cfgadd': {
+          const [cfg, zone] = parseTwoArgs(rest);
+          if (!switchState.defined.cfgs[cfg]) { appendCliOutput(`Configuration "${cfg}" not found.`, 'text-rose-400'); return; }
+          if (!switchState.defined.zones[zone]) { appendCliOutput(`Zone "${zone}" does not exist.`, 'text-rose-400'); return; }
+          if (!switchState.defined.cfgs[cfg].includes(zone)) switchState.defined.cfgs[cfg].push(zone);
+          switchState.saved = false;
+          appendCliOutput(`Zone "${zone}" added to "${cfg}".`, 'text-emerald-400');
+          if (currentLabId === 2 && cfg === 'PROD_CFG') {
+            const resolved = (switchState.defined.zones[zone] || []).map(resolveMemberToWwpn);
+            if (resolved.includes('10:00:00:05:1e:a1:00:02') && resolved.includes('50:0a:09:81:88:11:00:09')) {
+              markObjective('l2_cfgadd');
+            }
+          }
+          return;
+        }
+
+        case 'cfgremove': {
+          const [cfg, zone] = parseTwoArgs(rest);
+          if (!switchState.defined.cfgs[cfg]) { appendCliOutput(`Configuration "${cfg}" not found.`, 'text-rose-400'); return; }
+          switchState.defined.cfgs[cfg] = switchState.defined.cfgs[cfg].filter(z => z !== zone);
+          switchState.saved = false;
+          appendCliOutput(`Zone "${zone}" removed from "${cfg}".`, 'text-emerald-400');
+          if (currentLabId === 5 && cfg === 'PROD_CFG' && zone === 'Z_Legacy_Pure') markObjective('l5_rem');
+          return;
+        }
+
+        case 'cfgshow': {
+          let out = 'Defined configuration:\n';
+          for (const [c, zs] of Object.entries(switchState.defined.cfgs)) {
+            out += ` cfg:   ${c}\n        ${zs.join('; ')}\n`;
+          }
+          for (const [z, ms] of Object.entries(switchState.defined.zones)) {
+            out += ` zone:  ${z}\n        ${ms.join('; ')}\n`;
+          }
+          for (const [a, w] of Object.entries(switchState.defined.aliases)) {
+            out += ` alias: ${a}\n        ${w}\n`;
+          }
+          out += `\nEffective configuration:\n cfg:   ${switchState.effectiveCfgName || 'no configuration in effect'}\n`;
+          for (const [z, ms] of Object.entries(switchState.effectiveZones)) {
+            out += ` zone:  ${z}\n        ${ms.join('; ')}\n`;
+          }
+          appendCliOutput(out);
+          if (currentLabId === 5) markObjective('l5_show');
+          if (currentLabId === 6) {
+            labStepProgress['_l6_cfg'] = true;
+            if (labStepProgress['_l6_sw']) markObjective('l6_diag');
+          }
+          return;
+        }
+
+        case 'cfgdiff': {
+          const defZones = switchState.defined.cfgs[switchState.effectiveCfgName] || [];
+          const effZones = Object.keys(switchState.effectiveZones);
+          const added = defZones.filter(z => !effZones.includes(z));
+          const removed = effZones.filter(z => !defZones.includes(z));
+          if (!added.length && !removed.length) appendCliOutput('Defined and Effective configurations are identical.');
+          else appendCliOutput(`Pending changes in Defined config:\n  + Added:   ${added.join(', ') || 'None'}\n  - Removed: ${removed.join(', ') || 'None'}`, 'text-amber-300');
+          return;
+        }
+
+        case 'cfgsave':
+          pendingConfirmation = {
+            type: 'cfgsave',
+            prompt: 'Do you want to save the Defined zoning configuration only? (yes, y, no, n):'
+          };
+          document.getElementById('cli-prompt').textContent = pendingConfirmation.prompt;
+          return;
+
+        case 'cfgenable': {
+          const cfgName = rest.replace(/['"]/g, '').trim();
+          if (!switchState.defined.cfgs[cfgName]) {
+            appendCliOutput(`Configuration "${cfgName}" not found. Example: cfgenable "PROD_CFG"`, 'text-rose-400');
+            return;
+          }
+          pendingConfirmation = {
+            type: 'cfgenable',
+            cfgName,
+            prompt: `Do you want to enable '${cfgName}' configuration (yes, y, no, n):`
+          };
+          document.getElementById('cli-prompt').textContent = pendingConfirmation.prompt;
+          return;
+        }
+
+        case 'cfgdisable':
+        case 'cfgclear':
+          appendCliOutput(`⚠️ PRODUCTION SAFETY WARNING: Running "${cmd}" on a live fabric will immediately disrupt ALL host-to-storage I/O! Blocked in training mode.`, 'text-rose-400');
+          return;
+
+        default:
+          appendCliOutput(`rbash: ${cmd}: command not found. Type 'help' to see supported FOS commands.`, 'text-rose-400');
+      }
+    }
+
+    function checkZoningLabObjectives() {
+      if (currentLabId === 2 && isPathZonedAndOnline(2, '50:0a:09:81:88:11:00:09')) {
+        markObjective('l2_enable');
+      }
+      if (currentLabId === 5 && !switchState.effectiveZones['Z_Legacy_Pure']) {
+        markObjective('l5_en');
+      }
+      if (currentLabId === 6 && switchState.effectiveZones['Z_ESXi02_Pure']) {
+        markObjective('l6_cfg');
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB SWITCHING
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2 whitespace-nowrap border border-transparent';
+      });
+      document.getElementById(`tab-btn-${tabId}`).className =
+        'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 whitespace-nowrap bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+
+      if (tabId === 'concepts') {
+        renderFlogi();
+        renderRscnSvg();
+        resizeBbCanvas();
+      }
+    }
+
+    // =========================================================================
+    // 8. VISUAL CONCEPTS (FLOGI, RSCN, BB_CREDITS)
+    // =========================================================================
+    function switchConcept(id) {
+      document.querySelectorAll('.concept-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`concept-${id}`).classList.remove('hidden');
+      document.querySelectorAll('.concept-btn').forEach(b => {
+        b.className = 'concept-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent';
+      });
+      document.getElementById(`concept-btn-${id}`).className =
+        'concept-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+      if (id === 'bbcredit') resizeBbCanvas();
+    }
+
+    // --- A: FLOGI Sequence ---
+    let flogiStep = 0;
+    const FLOGI_STEPS = [
+      { title: '1. FLOGI', from: 130, to: 430, label: 'FLOGI → 0xFFFFFE', color: '#06b6d4', desc: 'Host HBA (N_Port) sends a Fabric Login (FLOGI) frame to the well-known Fabric Login Server address (0xFFFFFE) on the Brocade Switch.' },
+      { title: '2. FCID Assigned', from: 430, to: 130, label: 'ACC (FCID: 0x010200)', color: '#10b981', desc: 'Brocade Switch accepts FLOGI, exchanges BB_Credits, and dynamically assigns a unique 24-bit Fibre Channel ID (0x010200: Domain 01, Area 02, Port 00).' },
+      { title: '3. Name Server Query', from: 130, to: 430, label: 'PLOGI / GID_FT → 0xFFFFFC', color: '#38bdf8', desc: 'Host logs into the Switch Name Server (0xFFFFFC) to register its WWPN and ask: "Which storage targets am I zoned to see?"' },
+      { title: '4. PLOGI to Storage', from: 130, to: 730, label: 'PLOGI → Target (0x010800)', color: '#f59e0b', desc: 'Using the zoned Target FCID returned by the Name Server, the Host sends a Port Login (PLOGI) directly through the fabric to the Storage Array.' },
+      { title: '5. PRLI & SCSI I/O', from: 130, to: 730, label: 'PRLI (FCP-SCSI Ready)', color: '#10b981', desc: 'Host and Storage complete Process Login (PRLI), establishing upper-layer SCSI/NVMe-oF sessions. LUNs are now visible to the OS!' }
+    ];
+
+    function stepFlogi(delta) {
+      flogiStep = Math.max(0, Math.min(FLOGI_STEPS.length - 1, flogiStep + delta));
+      renderFlogi();
+    }
+    function resetFlogi() { flogiStep = 0; renderFlogi(); }
+
+    function renderFlogi() {
+      const s = FLOGI_STEPS[flogiStep];
+      document.getElementById('flogi-explanation').textContent = s.desc;
+      document.getElementById('flogi-steps-bar').innerHTML = FLOGI_STEPS.map((st, idx) => `
+        <button onclick="flogiStep=${idx};renderFlogi()" class="p-2 rounded-lg text-xs font-medium border text-left transition-all ${
+          idx === flogiStep ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200' :
+          idx < flogiStep ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-400'
+        }">${st.title}</button>
+      `).join('');
+
+      const svg = document.getElementById('flogi-svg');
+      const dir = s.to > s.from ? 1 : -1;
+      svg.innerHTML = `
+        <!-- Nodes -->
+        <rect x="40" y="55" width="160" height="110" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="120" y="95" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Host HBA (N_Port)</text>
+        <text x="120" y="116" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">WWPN: 10:00:...00:02</text>
+        <text x="120" y="138" fill="${flogiStep >= 1 ? '#10b981' : '#64748b'}" font-size="11" font-family="JetBrains Mono" text-anchor="middle">${flogiStep >= 1 ? 'FCID: 0x010200' : 'FCID: Unassigned'}</text>
+
+        <rect x="350" y="45" width="160" height="130" rx="12" fill="#111827" stroke="#06b6d4" stroke-width="2"/>
+        <text x="430" y="85" fill="#22d3ee" font-size="13" font-weight="700" text-anchor="middle">Brocade Switch</text>
+        <text x="430" y="106" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle">FLOGI: 0xFFFFFE</text>
+        <text x="430" y="124" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle">NameSvr: 0xFFFFFC</text>
+        <text x="430" y="148" fill="#10b981" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Domain ID: 01</text>
+
+        <rect x="660" y="55" width="160" height="110" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+        <text x="740" y="95" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Storage Target</text>
+        <text x="740" y="116" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Pure-FlashArray-01</text>
+        <text x="740" y="138" fill="#34d399" font-size="11" font-family="JetBrains Mono" text-anchor="middle">FCID: 0x010800</text>
+
+        <!-- Packet Arrow -->
+        <line x1="${s.from}" y1="200" x2="${s.to}" y2="200" stroke="${s.color}" stroke-width="3" class="fc-pulse-active"/>
+        <polygon points="${s.to},200 ${s.to - 10*dir},194 ${s.to - 10*dir},206" fill="${s.color}"/>
+        <rect x="${(s.from + s.to)/2 - 115}" y="176" width="230" height="22" rx="6" fill="#0f172a" stroke="${s.color}" stroke-width="1"/>
+        <text x="${(s.from + s.to)/2}" y="191" fill="${s.color}" font-size="11" font-family="JetBrains Mono" font-weight="600" text-anchor="middle">${s.label}</text>
+      `;
+    }
+
+    // --- B: RSCN Zoning Impact Simulator ---
+    let rscnMode = 'single';
+    let rscnTriggered = false;
+
+    function setRscnMode(mode) {
+      rscnMode = mode;
+      rscnTriggered = false;
+      document.getElementById('btn-rscn-single').className = mode === 'single'
+        ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+      document.getElementById('btn-rscn-multi').className = mode === 'multi'
+        ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+      document.getElementById('rscn-status-box').innerHTML = mode === 'single'
+        ? 'Mode: <strong class="text-emerald-400">Single-Initiator Zoning</strong> — Each host has its own dedicated zone with the Storage Array.'
+        : 'Mode: <strong class="text-amber-400">Multi-Initiator Zoning</strong> — Host-A, Host-B, and Host-C all share one big zone with the Storage Array.';
+      renderRscnSvg();
+    }
+
+    function triggerHostReboot() {
+      rscnTriggered = true;
+      renderRscnSvg();
+      document.getElementById('rscn-status-box').innerHTML = rscnMode === 'single'
+        ? `<span class="text-emerald-400 font-semibold">✓ ISOLATED:</span> Host-A rebooted. The Brocade switch sent an RSCN <strong>only to the Storage Array</strong>. Host-B and Host-C were completely unaffected!`
+        : `<span class="text-rose-400 font-semibold">⚠ RSCN STORM:</span> Host-A rebooted. Because Host-B and Host-C share the same zone, the switch blasted RSCN interrupts to <strong>ALL hosts</strong>, causing unnecessary SCSI bus rescans and I/O pauses!`;
+    }
+
+    function renderRscnSvg() {
+      const svg = document.getElementById('rscn-svg');
+      const hitB = rscnTriggered && rscnMode === 'multi';
+      const hitC = rscnTriggered && rscnMode === 'multi';
+      svg.innerHTML = `
+        <!-- Zone boundary box -->
+        ${rscnMode === 'multi'
+          ? `<rect x="20" y="15" width="820" height="250" rx="14" fill="rgba(245,158,11,0.06)" stroke="#f59e0b" stroke-dasharray="6 4"/>
+             <text x="430" y="34" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" text-anchor="middle">ONE BIG ZONE: Z_ALL_HOSTS_STORAGE (Bad Practice)</text>`
+          : `<rect x="20" y="18" width="820" height="72" rx="10" fill="rgba(16,185,129,0.06)" stroke="#10b981" stroke-dasharray="4 4"/>
+             <text x="430" y="34" fill="#34d399" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Zone 1: Z_HostA_Storage (Isolated)</text>`
+        }
+
+        <!-- Links -->
+        <line x1="170" y1="62" x2="365" y2="140" stroke="${rscnTriggered ? '#f43f5e' : '#38bdf8'}" stroke-width="2.5" ${rscnTriggered ? 'class="fc-pulse-active"' : ''}/>
+        <line x1="170" y1="140" x2="365" y2="140" stroke="${hitB ? '#f43f5e' : '#475569'}" stroke-width="2.5" ${hitB ? 'class="fc-pulse-active"' : ''}/>
+        <line x1="170" y1="218" x2="365" y2="140" stroke="${hitC ? '#f43f5e' : '#475569'}" stroke-width="2.5" ${hitC ? 'class="fc-pulse-active"' : ''}/>
+        <line x1="495" y1="140" x2="670" y2="140" stroke="${rscnTriggered ? '#f59e0b' : '#10b981'}" stroke-width="2.5" ${rscnTriggered ? 'class="fc-pulse-active"' : ''}/>
+
+        <!-- Hosts -->
+        <rect x="40" y="42" width="130" height="40" rx="8" fill="#0f172a" stroke="${rscnTriggered ? '#f43f5e' : '#38bdf8'}" stroke-width="2"/>
+        <text x="105" y="66" fill="#fff" font-size="11" font-weight="600" text-anchor="middle">${rscnTriggered ? '⚡ Host-A (Reboot)' : 'Host-A (Prod)'}</text>
+
+        <rect x="40" y="120" width="130" height="40" rx="8" fill="#0f172a" stroke="${hitB ? '#f43f5e' : '#10b981'}" stroke-width="2"/>
+        <text x="105" y="144" fill="${hitB ? '#fda4af' : '#fff'}" font-size="11" font-weight="600" text-anchor="middle">${hitB ? '⚠ RSCN Hit!' : 'Host-B (DB)'}</text>
+
+        <rect x="40" y="198" width="130" height="40" rx="8" fill="#0f172a" stroke="${hitC ? '#f43f5e' : '#10b981'}" stroke-width="2"/>
+        <text x="105" y="222" fill="${hitC ? '#fda4af' : '#fff'}" font-size="11" font-weight="600" text-anchor="middle">${hitC ? '⚠ RSCN Hit!' : 'Host-C (App)'}</text>
+
+        <!-- Switch -->
+        <rect x="365" y="105" width="130" height="70" rx="10" fill="#111827" stroke="#06b6d4" stroke-width="2"/>
+        <text x="430" y="136" fill="#22d3ee" font-size="12" font-weight="700" text-anchor="middle">Brocade Switch</text>
+        <text x="430" y="154" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">RSCN Controller</text>
+
+        <!-- Storage -->
+        <rect x="670" y="115" width="145" height="50" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+        <text x="742" y="144" fill="#fff" font-size="11" font-weight="600" text-anchor="middle">Storage Array</text>
+      `;
+    }
+
+    // --- C: BB_Credits & Congestion Canvas ---
+    let bbState = { dist: 5, speed: 16, credits: 16, req: 20, util: 80 };
+    let bbFrames = [];
+    let bbAnimId = null;
+
+    function updateBbSim() {
+      const dist = parseInt(document.getElementById('bb-dist').value, 10);
+      const speed = parseInt(document.getElementById('bb-speed').value, 10);
+      const credits = parseInt(document.getElementById('bb-cred').value, 10);
+
+      // Rule of thumb: ~0.5 credits/km at 1G -> 4/km at 8G, 8/km at 16G, 16/km at 32G (for 2112B frames)
+      const creditsPerKm = speed === 8 ? 2 : speed === 16 ? 4 : 8;
+      const req = Math.max(4, Math.ceil(dist * creditsPerKm));
+      const util = Math.min(100, Math.round((credits / req) * 100));
+
+      bbState = { dist, speed, credits, req, util };
+      document.getElementById('bb-dist-val').textContent = `${dist} km`;
+      document.getElementById('bb-speed-val').textContent = `${speed}G FC`;
+      document.getElementById('bb-cred-val').textContent = `${credits} Credits`;
+      document.getElementById('bb-req-val').textContent = req;
+      document.getElementById('bb-util-val').textContent = `${util}%`;
+
+      const hCard = document.getElementById('bb-health-card');
+      const hVal = document.getElementById('bb-health-val');
+      if (util >= 90) {
+        hCard.className = 'rounded-xl bg-emerald-500/15 border border-emerald-500/35 p-3 flex items-center justify-between';
+        hVal.className = 'font-mono text-xs font-bold text-emerald-300';
+        hVal.textContent = 'Optimal (Wire Speed)';
+      } else if (util >= 60) {
+        hCard.className = 'rounded-xl bg-amber-500/15 border border-amber-500/35 p-3 flex items-center justify-between';
+        hVal.className = 'font-mono text-xs font-bold text-amber-300';
+        hVal.textContent = 'Mild Credit Wait';
+      } else {
+        hCard.className = 'rounded-xl bg-rose-500/15 border border-rose-500/35 p-3 flex items-center justify-between';
+        hVal.className = 'font-mono text-xs font-bold text-rose-300';
+        hVal.textContent = 'Credit Starvation!';
+      }
+    }
+
+    function resizeBbCanvas() {
+      const canvas = document.getElementById('bb-canvas');
+      if (!canvas) return;
+      canvas.width = canvas.parentElement.clientWidth - 16;
+      canvas.height = 176;
+    }
+
+    function animateBbCanvas() {
+      const canvas = document.getElementById('bb-canvas');
+      if (canvas && !document.getElementById('tab-concepts').classList.contains('hidden')) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Draw Switch A & Switch B boxes
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.fillRect(16, 32, 95, 112); ctx.strokeRect(16, 32, 95, 112);
+        ctx.fillRect(w - 111, 32, 95, 112); ctx.strokeRect(w - 111, 32, 95, 112);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 12px Inter';
+        ctx.fillText('TX Switch', 32, 85);
+        ctx.fillText('RX Switch', w - 94, 85);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px JetBrains Mono';
+        ctx.fillText(`Cred: ${bbState.credits}`, 32, 105);
+        ctx.fillText(`${bbState.dist} km`, w / 2 - 16, 24);
+
+        // TX & RX lanes
+        ctx.strokeStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(111, 65); ctx.lineTo(w - 111, 65);
+        ctx.moveTo(111, 115); ctx.lineTo(w - 111, 115);
+        ctx.stroke();
+
+        // Spawn frames proportional to utilization
+        const maxActive = Math.max(2, Math.round((bbState.util / 100) * 14));
+        if (bbFrames.length < maxActive && Math.random() < 0.08) {
+          bbFrames.push({ x: 115, dir: 1 });
+        }
+
+        const speedPx = Math.max(1.5, 4.5 - bbState.dist * 0.07);
+        for (let i = bbFrames.length - 1; i >= 0; i--) {
+          const f = bbFrames[i];
+          f.x += f.dir * speedPx;
+          if (f.dir === 1 && f.x >= w - 125) {
+            f.dir = -1; // Turn into R_RDY returning left
+          } else if (f.dir === -1 && f.x <= 115) {
+            bbFrames.splice(i, 1);
+            continue;
+          }
+          // Draw packet
+          ctx.fillStyle = f.dir === 1 ? (bbState.util < 60 ? '#f43f5e' : '#10b981') : '#06b6d4';
+          ctx.fillRect(f.x, f.dir === 1 ? 56 : 107, f.dir === 1 ? 26 : 18, 16);
+          ctx.fillStyle = '#05080f';
+          ctx.font = 'bold 8px JetBrains Mono';
+          ctx.fillText(f.dir === 1 ? 'FC' : 'RDY', f.x + 3, f.dir === 1 ? 67 : 118);
+        }
+      }
+      bbAnimId = requestAnimationFrame(animateBbCanvas);
+    }
+
+    // =========================================================================
+    // 9. FOS CHEAT SHEET
+    // =========================================================================
+    const CHEAT_COMMANDS = [
+      { cat: 'Health', cmd: 'switchshow', desc: 'Displays switch status, domain ID, WWN, and status/type of every port.' },
+      { cat: 'Health', cmd: 'fabricshow', desc: 'Lists all switches in the fabric, their Domain IDs, and identifies the Principal switch (>).' },
+      { cat: 'Health', cmd: 'switchstatusshow', desc: 'Displays overall hardware health (power supplies, fans, temperatures, flash).' },
+      { cat: 'Health', cmd: 'nsshow', desc: 'Displays local Name Server database (all logged-in WWPNs and FCIDs).' },
+      { cat: 'Zoning', cmd: 'alicreate "name", "wwpn"', desc: 'Creates a human-readable alias for a device WWPN.' },
+      { cat: 'Zoning', cmd: 'zonecreate "name", "m1;m2"', desc: 'Creates a zone grouping an Initiator and Target (Single-Initiator best practice).' },
+      { cat: 'Zoning', cmd: 'cfgadd "PROD_CFG", "zone"', desc: 'Adds an existing zone into a zone configuration.' },
+      { cat: 'Zoning', cmd: 'cfgsave', desc: 'Saves the Defined zoning configuration to non-volatile flash memory (does NOT activate).' },
+      { cat: 'Zoning', cmd: 'cfgenable "PROD_CFG"', desc: 'Activates the Defined configuration into the live Effective configuration and saves.' },
+      { cat: 'Zoning', cmd: 'cfgshow', desc: 'Displays both the Defined and Effective zoning configurations.' },
+      { cat: 'Zoning', cmd: 'cfgdiff', desc: 'Shows differences between Defined and Effective zoning configs.' },
+      { cat: 'Ports/SFP', cmd: 'porterrshow', desc: 'Displays port error summary table (CRC errors, enc_out, link fails, loss of sync).' },
+      { cat: 'Ports/SFP', cmd: 'sfpshow 5', desc: 'Shows optical transceiver diagnostics (TX/RX dBm power, temperature, vendor).' },
+      { cat: 'Ports/SFP', cmd: 'portdisable 5', desc: 'Administratively disables a port before hardware replacement.' },
+      { cat: 'Ports/SFP', cmd: 'portenable 5', desc: 'Brings an administratively disabled port back online.' },
+      { cat: 'Ports/SFP', cmd: 'statsclear', desc: 'Clears historical port error counters after resolving a physical issue.' },
+      { cat: 'ISL/Fabric', cmd: 'islshow', desc: 'Displays active Inter-Switch Links (E_Ports) and remote switch domains.' },
+      { cat: 'ISL/Fabric', cmd: 'trunkshow', desc: 'Displays ISL trunk groups, master/slave ports, and aggregate bandwidth.' },
+      { cat: 'ISL/Fabric', cmd: 'fspfshow', desc: 'Displays Fabric Shortest Path First (FSPF) routing table and link costs.' },
+      { cat: 'Backup/Security', cmd: 'configupload', desc: 'Backs up the switch configuration to an FTP/SCP/SFTP server (Production best practice).' },
+      { cat: 'Backup/Security', cmd: 'supportshow', desc: 'Collects comprehensive diagnostic logs for Brocade/OEM technical support.' }
+    ];
+
+    let activeCheatCat = 'All';
+    function filterCheatCategory(cat) {
+      activeCheatCat = cat;
+      document.querySelectorAll('.cheat-cat-btn').forEach(b => {
+        b.className = b.textContent.trim() === cat
+          ? 'cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+          : 'cheat-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+      });
+      renderCheatSheet();
+    }
+
+    function renderCheatSheet() {
+      const q = document.getElementById('cheat-search').value.toLowerCase();
+      const filtered = CHEAT_COMMANDS.filter(c =>
+        (activeCheatCat === 'All' || c.cat === activeCheatCat) &&
+        (c.cmd.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q))
+      );
+      document.getElementById('cheat-grid').innerHTML = filtered.map(c => `
+        <div class="glass-panel-subtle rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-cyan-500/40 transition-all">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-cyan-300">${c.cat}</span>
+            </div>
+            <div class="font-mono text-xs sm:text-sm font-semibold text-emerald-300 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 mb-2">${escapeHtml(c.cmd)}</div>
+            <p class="text-xs text-slate-300 leading-relaxed">${c.desc}</p>
+          </div>
+          <button onclick="tryInSandbox('${c.cmd.replace(/'/g, "\\'")}')" class="self-start text-[11px] font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
+            ⚡ Try in Sandbox →
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function tryInSandbox(cmd) {
+      switchTab('labs');
+      loadLab(0);
+      fillCli(cmd);
+    }
+
+    // =========================================================================
+    // 10. READINESS QUIZ (8 SCENARIO QUESTIONS)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'You created a new zone, added it to PROD_CFG, and ran "cfgsave". Why can the host STILL not see its LUNs?',
+        opts: [
+          'You must reboot the Brocade switch after cfgsave.',
+          'cfgsave only saves the Defined config to flash; you must run cfgenable to push it to the Effective config.',
+          'You must run portdisable and portenable on the storage port.',
+          'Zones only take effect after 15 minutes.'
+        ],
+        ans: 1,
+        exp: 'cfgsave only writes the Defined configuration to flash memory. cfgenable is required to activate it as the live Effective configuration.'
+      },
+      {
+        q: 'In Brocade switchshow output, what is the difference between an F_Port and an E_Port?',
+        opts: [
+          'F_Port connects to a Host/Storage N_Port; E_Port connects to another Switch (ISL).',
+          'F_Port is a failed port; E_Port is an enabled port.',
+          'F_Port is 32G only; E_Port is 16G only.',
+          'F_Port is for Ethernet; E_Port is for Fibre Channel.'
+        ],
+        ans: 0,
+        exp: 'F_Port (Fabric Port) connects to an end-device N_Port (Host HBA or Storage), whereas E_Port (Expansion Port) forms an Inter-Switch Link (ISL).'
+      },
+      {
+        q: 'porterrshow reveals rapidly increasing "crc err" and "enc out" on Port 5, and sfpshow 5 shows RX Power at -15.2 dBm. What is the most likely root cause?',
+        opts: [
+          'A zoning misconfiguration.',
+          'A failing SFP transceiver, dirty fiber connector, or damaged patch cable.',
+          'Duplicate Domain IDs in the fabric.',
+          'The host OS needs a reboot.'
+        ],
+        ans: 1,
+        exp: 'CRC errors + enc_out + critically low RX optical power are classic Layer-1 physical faults (bad SFP or dirty/damaged fiber).'
+      },
+      {
+        q: 'Why is Single-Initiator Zoning considered a mandatory best practice in production Brocade SANs?',
+        opts: [
+          'It doubles the link speed from 16G to 32G.',
+          'It prevents unnecessary RSCN (Registered State Change Notification) interrupts between hosts when one host reboots.',
+          'Brocade switches do not support more than 2 members per zone.',
+          'It eliminates the need for WWPN aliases.'
+        ],
+        ans: 1,
+        exp: 'Single-Initiator zoning isolates hosts from each other so that a host reboot or HBA flap does not send disruptive RSCN frames to other production servers.'
+      },
+      {
+        q: 'In a multi-switch Brocade fabric, which switch is responsible for assigning unique Domain IDs to all switches?',
+        opts: [
+          'The Subordinate Switch',
+          'The Principal Switch',
+          'The Storage Array Controller',
+          'The Name Server'
+        ],
+        ans: 1,
+        exp: 'During fabric build, switches elect one Principal Switch (indicated by ">" in fabricshow) which manages Domain ID distribution.'
+      },
+      {
+        q: 'Which Brocade FOS command displays all locally logged-in devices along with their WWPNs and 24-bit FCIDs?',
+        opts: [
+          'islshow',
+          'nsshow',
+          'trunkshow',
+          'fspfshow'
+        ],
+        ans: 1,
+        exp: 'nsshow queries the local Name Server database, showing every N_Port logged into the switch.'
+      },
+      {
+        q: 'What happens if an administrator accidentally runs "cfgdisable" on a live production Brocade fabric?',
+        opts: [
+          'Nothing, it only pauses CLI access.',
+          'It disables the Effective zoning configuration, immediately disrupting host-to-storage connectivity.',
+          'It only disables unused ports.',
+          'It backs up the configuration.'
+        ],
+        ans: 1,
+        exp: 'cfgdisable turns off the active Effective zoning config (defaulting to All Access or No Access depending on default zone policy), causing a severe production outage.'
+      },
+      {
+        q: 'What causes "Buffer-to-Buffer (BB_Credit) Starvation" on a long-distance ISL?',
+        opts: [
+          'Too many zones in PROD_CFG.',
+          'Insufficient allocated BB_Credits for the link distance and speed, forcing the sender to wait for R_RDY primitives.',
+          'Using WWN zoning instead of Port zoning.',
+          'Running statsclear too often.'
+        ],
+        ans: 1,
+        exp: 'Fibre Channel uses credit-based flow control. Longer distances and higher speeds require more BB_Credits to keep the fiber pipe full while waiting for R_RDY acknowledgments.'
+      }
+    ];
+
+    let quizAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = QUIZ_QUESTIONS.map((item, qIdx) => {
+        const chosen = quizAnswers[qIdx];
+        const answered = chosen !== undefined;
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-3">
+            <div class="text-sm font-semibold text-white"><span class="text-cyan-400 font-mono mr-1.5">Q${qIdx + 1}.</span>${item.q}</div>
+            <div class="grid grid-cols-1 gap-2">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500/40';
+                if (answered) {
+                  if (oIdx === item.ans) cls = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200';
+                  else if (oIdx === chosen) cls = 'bg-rose-500/15 border-rose-500/50 text-rose-200';
+                  else cls = 'bg-slate-950/40 border-slate-800/60 text-slate-500';
+                }
+                return `
+                  <button ${answered ? 'disabled' : ''} onclick="answerQuiz(${qIdx}, ${oIdx})" class="text-left px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm transition-all ${cls}">
+                    ${opt}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${answered ? `<div class="text-xs p-2.5 rounded-lg bg-slate-950 border border-slate-800 ${chosen === item.ans ? 'text-emerald-300' : 'text-amber-300'}"><strong>Explanation:</strong> ${item.exp}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      renderQuiz();
+      if (Object.keys(quizAnswers).length === QUIZ_QUESTIONS.length) {
+        let score = 0;
+        QUIZ_QUESTIONS.forEach((q, i) => { if (quizAnswers[i] === q.ans) score++; });
+        if (userProgress.quizBestScore === null || score > userProgress.quizBestScore) {
+          userProgress.quizBestScore = score;
+          saveProgress();
+        }
+        const sum = document.getElementById('quiz-summary');
+        sum.classList.remove('hidden');
+        document.getElementById('quiz-final-score').textContent = `Final Score: ${score} / ${QUIZ_QUESTIONS.length}`;
+        document.getElementById('quiz-final-msg').textContent =
+          score >= 7 ? 'Outstanding! You are ready for Junior SAN Operations on Brocade Fabrics.' :
+          score >= 5 ? 'Good foundation! Review the missed explanations and practice the labs.' :
+          'Keep practicing! Run through Labs 1–6 and the Visual Concepts tab, then retake.';
+      }
+    }
+
+    function resetQuiz() {
+      quizAnswers = {};
+      document.getElementById('quiz-summary').classList.add('hidden');
+      renderQuiz();
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', resizeBbCanvas);
+    window.onload = function () {
+      loadProgress();
+      loadLab(1);
+      renderCheatSheet();
+      renderQuiz();
+      updateBbSim();
+      resizeBbCanvas();
+      animateBbCanvas();
+    };
+  </script>
+</body>
+</html>
